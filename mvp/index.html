@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platabanda · Drop #01 (MVP)</title>
+<meta name="claude:search" content="Prototipo navegable de una casa de subastas online de arte emergente venezolano con estética de obra gris: tickets de papel factura, gaveras plásticas y tinta roja. Permite ver los lotes de un Drop con cuenta regresiva, registrarse como postor anónimo, pujar con cierre extendido, ver el certificado y verificarlo por código. Incluye un panel interno con la economía del Drop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: directo, de calle, sin poses de lujo; transparente con el dinero.
+   IDEA: una casa de subastas en una platabanda: tickets de talonario, gaveras, bloque rojo.
+   PICTURE: la obra dentro de su gavera, con su ticket de lote.
+   COLOUR/TYPE: asfalto #0B0B0B, papel #EAE5DC, rojo sello #D62828, naranja gavera #FF5500, cian EN VIVO #6EE7F5 · Anton / JetBrains Mono / Space Grotesk.
+   LAYOUT: barra superior, hero del Drop con reloj, rejilla de lotes, detalle con panel de puja, panel interno. */
+:root{--asf:#0B0B0B;--asf2:#151413;--asf3:#1f1d1b;--pap:#EAE5DC;--pap2:#d8d1c4;--rojo:#D62828;--ladr:#9E3B2B;--gav:#FF5500;--cian:#6EE7F5;--line:rgba(234,229,220,.18);--mut:rgba(234,229,220,.66)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--asf);color:var(--pap);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cian);outline-offset:2px}
+.disp{font-family:Anton,Impact,sans-serif;letter-spacing:.02em;font-weight:400}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:rgba(11,11,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;padding:12px max(4vw,16px);max-width:1240px;margin:0 auto;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--pap)}
+.brand svg{width:34px;height:34px;fill:var(--pap)}
+.brand b{font-size:1.6rem;line-height:1}
+.brand small{display:block;font-size:.62rem;color:var(--mut);letter-spacing:.06em}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--mut);text-decoration:none;font-size:.86rem;padding:8px 9px;border-radius:8px;white-space:nowrap}
+nav a{flex:none}
+@media (max-width:1340px){nav a{padding:8px 6px;font-size:.84rem}.live{display:none}}
+@media (max-width:1380px){.brand small{display:none}}
+@media (max-width:1100px){nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap}}
+nav a:hover,nav a.on{color:var(--pap);background:rgba(234,229,220,.08)}
+.sp{flex:1}
+.live{display:flex;align-items:center;gap:8px;border:1px solid rgba(214,40,40,.6);padding:6px 10px;border-radius:8px;font-size:.8rem}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--rojo);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35;transform:scale(1.3)}}
+.paleta{border:1px solid var(--line);background:transparent;color:var(--pap);padding:7px 11px;border-radius:8px;font-size:.8rem}
+.paleta.ok{border-color:var(--cian);color:var(--cian)}
+</style>
+<header><div class="bar">
+  <a class="brand" href="#inicio" aria-label="Platabanda, inicio">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M44 10c-3.5 0-6.5 2.1-7.8 5.1L26 21l-12 6 5 4-7 9 11-3 5 8 7-6 9 11 2-12 7-7c2.8-2.8 4-7.1 2.7-11.2-.8-2.5-2.6-4.7-4.9-6.1L49 11c-1.5-.6-3.2-1-5-1zm-1.5 4.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z"/><path d="M10 52h44v3H10z"/></svg>
+    <span><b class="disp">PLATABANDA</b><small class="mono">SUBASTAS DE ARTE EMERGENTE VENEZOLANO</small></span>
+  </a>
+  <nav aria-label="Secciones">
+    <a href="#inicio">Drop #01</a><a href="#artistas">Artistas</a><a href="#como-funciona">Cómo funciona</a><a href="#encargos">Encargos</a><a href="#la-guaira">10% La Guaira</a><a href="#verificar">Verificar</a><a href="#artistas-postular">Para artistas</a><a href="#panel">Panel</a>
+  </nav>
+  <span class="sp"></span>
+  <span class="live mono" title="Tiempo para el próximo cierre"><span class="dot"></span><span id="gclock">--</span></span>
+  <button class="paleta mono" id="paletaBtn" onclick="openRegister()">REGISTRARME</button>
+</div></header>
+
+<main id="app"></main>
+
+<style>
+footer{border-top:1px solid var(--line);margin-top:70px;padding:26px 0 40px;color:var(--mut);font-size:.82rem}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+</style>
+<footer><div class="wrap">
+  <span class="mono">PLATABANDA · RESPALDO TECNOLÓGICO: F&amp;V AI GROUP</span>
+  <span>Prototipo con datos de ejemplo: obras, pujas, postores y pagos son simulados. Nada se guarda.</span>
+</div></footer>
+
+<!-- Estilos de vistas -->
+<style>
+.tag{display:inline-block;font:700 .7rem/1 "JetBrains Mono",monospace;padding:5px 8px;border-radius:4px;letter-spacing:.04em}
+.t-rojo{background:var(--rojo);color:var(--pap)}.t-gav{background:var(--gav);color:var(--asf)}.t-cian{border:1px solid var(--cian);color:var(--cian)}.t-pap{background:var(--pap);color:var(--asf)}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:clamp(24px,4vw,56px);align-items:center;padding:clamp(28px,5vw,64px) 0 36px}
+.hero h1{font-size:clamp(2.6rem,6.2vw,5.2rem);line-height:.98;margin:.15em 0 .2em;text-wrap:balance}
+.hero p{color:var(--mut);max-width:520px;font-size:1.05rem}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:8px;padding:13px 20px;font-weight:700;min-height:44px;text-decoration:none}
+.b-rojo{background:var(--rojo);color:var(--pap)}.b-rojo:hover{background:#ef3a3a}
+.b-line{background:transparent;color:var(--pap);border:1px solid var(--line)}.b-line:hover{border-color:var(--pap)}
+.b-pap{background:var(--pap);color:var(--asf)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.clockbig{display:flex;gap:10px;margin:22px 0}
+.clockbig div{background:var(--pap);color:var(--asf);border-radius:6px;padding:10px 12px;text-align:center;min-width:72px}
+.clockbig b{display:block;font:400 2.2rem/1 Anton,Impact,sans-serif}
+.clockbig span{font:700 .62rem "JetBrains Mono",monospace}
+.heroart{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--asf2)}
+/* Gavera: obra dentro de una cesta plástica */
+.gavera{position:relative;padding:14px;border-radius:8px;background:var(--gc,#FF5500);box-shadow:inset 0 -10px 0 rgba(0,0,0,.18)}
+.gavera::before{content:"";position:absolute;inset:0;border-radius:8px;background:repeating-linear-gradient(90deg,transparent 0 18%,rgba(0,0,0,.16) 18% 20%);pointer-events:none}
+.gavera img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:2px;position:relative;box-shadow:0 8px 18px rgba(0,0,0,.45)}
+.gavera .slat{position:absolute;left:0;right:0;height:9px;background:var(--gc,#FF5500);filter:brightness(.92);z-index:2}
+h2.sec{font:400 clamp(1.8rem,3.6vw,2.6rem)/1.05 Anton,Impact,sans-serif;letter-spacing:.02em;margin:44px 0 6px}
+.sub{color:var(--mut);margin:0 0 20px}
+.lots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:22px}
+.lot{background:var(--asf2);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;transition:transform .2s,border-color .2s;text-align:left;color:inherit;padding:0}
+.lot:hover{transform:translateY(-3px);border-color:var(--cian)}
+.lot .g{padding:16px 16px 8px}
+.ticket{background:var(--pap);color:var(--asf);margin:0 12px 12px;border-radius:4px;padding:10px 12px;position:relative;font-family:"JetBrains Mono",monospace;font-size:.78rem}
+.ticket::before,.ticket::after{content:"";position:absolute;left:0;right:0;height:6px;background:radial-gradient(circle at 5px -1px,transparent 5px,var(--pap) 5px) repeat-x;background-size:10px 6px}
+.ticket::before{top:-5px;transform:scaleY(-1)}.ticket::after{bottom:-5px}
+.ticket .t1{display:flex;justify-content:space-between;border-bottom:1px dashed rgba(11,11,11,.35);padding-bottom:5px;margin-bottom:6px;font-weight:700}
+.ticket .tt{font:400 1.05rem/1.15 Anton,Impact,sans-serif;letter-spacing:.02em;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticket .t3{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.ticket .amt{font:700 1.05rem "JetBrains Mono",monospace;white-space:nowrap}
+.red{color:var(--rojo)}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.step{background:var(--asf2);border:1px solid var(--line);border-radius:10px;padding:16px}
+.step b{display:block;font:400 1.6rem Anton,Impact,sans-serif;color:var(--gav)}
+.step h4{margin:.2em 0;font-size:1rem}
+.step p{margin:0;color:var(--mut);font-size:.88rem}
+@media (max-width:900px){.hero{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}.clockbig div{min-width:60px}}
+</style>
+
+<style>
+.detail{display:grid;grid-template-columns:1fr 430px;gap:clamp(20px,3vw,40px);padding-top:26px;align-items:start}
+.flip{display:flex;gap:6px;margin:12px 0}
+.flip button{flex:1;background:var(--asf2);border:1px solid var(--line);color:var(--pap);padding:9px;border-radius:8px;font:600 .75rem "JetBrains Mono",monospace;min-height:44px}
+.flip button.on{border-color:var(--cian);color:var(--cian)}
+.panel{background:var(--asf2);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:sticky;top:84px}
+.hz{height:8px;background:repeating-linear-gradient(-45deg,var(--asf) 0 8px,var(--rojo) 8px 16px)}
+.pin{padding:18px}
+.big{font:400 clamp(2.4rem,4vw,3.2rem)/1 Anton,Impact,sans-serif;letter-spacing:.02em}
+.kv{display:flex;justify-content:space-between;gap:10px;font:.82rem "JetBrains Mono",monospace;color:var(--mut);padding:5px 0}
+.kv b{color:var(--pap)}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 8px}
+.quick button{background:rgba(234,229,220,.07);border:1px solid var(--line);color:var(--pap);border-radius:8px;padding:11px 4px;font:700 .82rem "JetBrains Mono",monospace;min-height:44px}
+.quick button:hover{background:var(--rojo);border-color:var(--rojo)}
+.inp{display:flex;gap:8px}
+.inp input{flex:1;background:var(--asf);border:1px solid var(--line);color:var(--pap);border-radius:8px;padding:12px;font:16px "JetBrains Mono",monospace;min-height:44px}
+.book{list-style:none;margin:10px 0 0;padding:10px;background:var(--asf);border:1px solid var(--line);border-radius:8px;max-height:190px;overflow:auto;font:.8rem "JetBrains Mono",monospace}
+.book li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid rgba(234,229,220,.08);color:var(--mut)}
+.book li:first-child{color:var(--cian);font-weight:700}
+.note{font-size:.8rem;color:var(--mut)}
+.cert{background:var(--pap);color:var(--asf);border-radius:4px;padding:22px;font:.86rem/1.5 "JetBrains Mono",monospace;position:relative;aspect-ratio:1;display:flex;flex-direction:column}
+.cert h3{font:400 1.7rem/1 Anton,Impact,sans-serif;margin:0 0 4px;letter-spacing:.02em}
+.cert .rl{height:5px;background:var(--rojo);margin:10px 0 14px}
+.cert .sello{position:absolute;right:22px;bottom:26px;width:118px;height:118px;border:5px solid var(--rojo);border-radius:50%;color:var(--rojo);display:grid;place-items:center;text-align:center;font:700 .72rem/1.2 "JetBrains Mono",monospace;transform:rotate(-12deg)}
+.cert .firma{margin-top:auto;border-top:1px dashed rgba(11,11,11,.5);width:55%;padding-top:4px;font-size:.72rem}
+@media (max-width:960px){.detail{grid-template-columns:1fr}.panel{position:static}}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.ov.on{display:flex}
+.modal{background:var(--asf2);border:1px solid var(--line);border-radius:14px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.modal .pin h3{font:400 1.8rem Anton,Impact,sans-serif;margin:0 0 8px;letter-spacing:.02em}
+.f{display:grid;gap:6px;margin:10px 0;font-size:.85rem;font-weight:600}
+.f input,.f select{background:var(--asf);border:1px solid var(--line);color:var(--pap);border-radius:8px;padding:11px;font-size:16px;min-height:44px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:var(--mut);margin:10px 0}
+.chk input{width:20px;height:20px;margin-top:2px}
+.toast{position:fixed;top:84px;left:50%;transform:translateX(-50%) translateY(-10px);opacity:0;transition:.25s;z-index:60;pointer-events:none;width:min(92vw,420px)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast .ticket{margin:0;box-shadow:0 18px 40px rgba(0,0,0,.7)}
+</style>
+
+<style>
+.cards2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:18px}
+.card{background:var(--asf2);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card h3{font:400 1.6rem Anton,Impact,sans-serif;margin:0;letter-spacing:.02em}
+.sealf{display:inline-block;border:2px solid var(--rojo);color:var(--rojo);font:700 .65rem "JetBrains Mono",monospace;padding:4px 7px;border-radius:4px;transform:rotate(-3deg);margin:6px 0}
+table.t{width:100%;border-collapse:collapse;font-size:.88rem;background:var(--asf2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table.t th,table.t td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.t th{font:600 .72rem "JetBrains Mono",monospace;color:var(--mut);background:rgba(234,229,220,.04)}
+td.n,th.n{text-align:right;white-space:nowrap;font-family:"JetBrains Mono",monospace}
+.scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.kpi{background:var(--asf2);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font:400 clamp(1.5rem,2.6vw,2rem)/1 Anton,Impact,sans-serif}
+.kpi span{font-size:.78rem;color:var(--mut)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.seg button{background:transparent;border:1px solid var(--line);color:var(--pap);padding:9px 12px;border-radius:8px;font-size:.85rem;min-height:44px}
+.seg button.on{background:var(--pap);color:var(--asf);border-color:var(--pap)}
+select.st{background:var(--asf);color:var(--pap);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:.8rem}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.out{background:var(--pap);color:var(--asf);border-radius:8px;padding:20px;font-family:"JetBrains Mono",monospace}
+.out .big{font-family:Anton,Impact,sans-serif}
+@media (max-width:820px){.kpis{grid-template-columns:1fr 1fr}.calc{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast" aria-live="polite"><div class="ticket"><div class="t1"><span>TICKET PLATABANDA</span><span id="tcode">#TX-0000</span></div><div id="tmsg" style="font-weight:700"></div><div id="tsub" style="font-size:.72rem;opacity:.75;margin-top:3px"></div></div></div>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+</script>
+
+<script>
+{
+/* ================= Reglas de negocio (supuestos editables) ================= */
+const R={artista:.55, plataforma:.35, guaira:.10, antiSnipingMin:2, extensionMin:2, horasPago:48, escalonadoMin:2};
+// Reparto aprobado 2026-12-09: de cada $100 del precio, $55 artista, $35 Platabanda, $10 La Guaira. Sin cargos extra al comprador.
+function incremento(v){ return v<500?25 : v<1000?50 : 100; } // incremento mínimo por tramo
+
+/* ================= Pinturas (estilos del concepto 3D, en 2D) ================= */
+function paint(style, firma){
+  const S=640,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const k=S/1024;x.scale(k,k);
+  if(style==='sans_barrio'){const g=x.createLinearGradient(0,0,0,440);g.addColorStop(0,'#1D4ED8');g.addColorStop(1,'#6EE7F5');x.fillStyle=g;x.fillRect(0,0,1024,1024);
+    x.fillStyle='#15803D';x.beginPath();x.moveTo(0,420);x.lineTo(280,220);x.lineTo(620,290);x.lineTo(1024,190);x.lineTo(1024,520);x.lineTo(0,520);x.fill();
+    const p=['#C2410C','#EA580C','#FACC15','#2563EB','#DC2626','#F4F4F0','#0D9488'];
+    for(let r=0;r<6;r++)for(let q=0;q<8;q++){const bx=q*144+(r%2)*36-20,by=370+r*104;x.fillStyle=p[(r*7+q*3)%p.length];x.fillRect(bx,by,128,116);x.strokeStyle='#0B0B0B';x.lineWidth=6;x.strokeRect(bx,by,128,116);x.fillStyle='#0B0B0B';x.fillRect(bx+24,by+28,28,36);x.fillRect(bx+72,by+28,28,36);}
+  }else if(style==='sans_rejas'){x.fillStyle='#F59E0B';x.fillRect(0,0,1024,1024);x.fillStyle='#B45309';x.beginPath();x.moveTo(0,0);x.lineTo(680,0);x.lineTo(1024,1024);x.lineTo(0,1024);x.fill();
+    x.fillStyle='#D62828';x.fillRect(140,140,744,744);x.strokeStyle='#0B0B0B';x.lineWidth=20;
+    for(let i=140;i<=884;i+=92){x.beginPath();x.moveTo(i,140);x.lineTo(i,884);x.stroke();}
+    for(let j=220;j<884;j+=164){x.beginPath();x.arc(512,j,310,0,Math.PI);x.stroke();}
+  }else if(style==='cuarzo_noche'){x.fillStyle='#090D16';x.fillRect(0,0,1024,1024);x.fillStyle='#EAE5DC';x.beginPath();x.arc(760,220,116,0,7);x.fill();x.fillStyle='#090D16';x.beginPath();x.arc(710,196,104,0,7);x.fill();
+    [{x:40,w:190,h:540,c:'#1E1B4B'},{x:220,w:220,h:660,c:'#31102F'},{x:430,w:180,h:480,c:'#111827'},{x:600,w:230,h:620,c:'#1E293B'},{x:820,w:170,h:520,c:'#27122B'}].forEach((b,i)=>{x.fillStyle=b.c;x.fillRect(b.x,1024-b.h,b.w,b.h);
+      for(let wy=1024-b.h+48;wy<960;wy+=72)for(let wx=b.x+32;wx<b.x+b.w-40;wx+=56)if((wx+wy+i)%3===0){x.fillStyle=(wy%2===0)?'#6EE7F5':'#D62828';x.fillRect(wx,wy,24,32);}});
+  }else if(style==='cuarzo_punk'){x.fillStyle='#EAE5DC';x.fillRect(0,0,1024,1024);x.fillStyle='#D62828';x.beginPath();x.arc(512,512,370,0,7);x.fill();
+    x.fillStyle='#0B0B0B';x.beginPath();x.ellipse(512,530,230,300,0,0,7);x.fill();x.fillStyle='#EAE5DC';x.beginPath();x.ellipse(512,520,190,256,0,0,7);x.fill();
+    x.fillStyle='#0B0B0B';x.fillRect(350,430,140,68);x.fillRect(534,430,140,68);x.fillRect(490,448,44,20);x.beginPath();x.ellipse(512,650,76,84,0,0,7);x.fill();x.fillStyle='#D62828';x.fillRect(464,630,96,44);
+  }else if(style==='invitado_concreto'){x.fillStyle='#27272A';x.fillRect(0,0,1024,1024);x.fillStyle='#EAE5DC';x.fillRect(110,110,440,804);x.fillStyle='#FF5500';x.beginPath();x.arc(650,512,260,0,7);x.fill();x.strokeStyle='#6EE7F5';x.lineWidth=28;x.strokeRect(190,190,644,644);
+  }else{x.fillStyle='#064E3B';x.fillRect(0,0,1024,1024);for(let i=0;i<14;i++){x.fillStyle=i%2===0?'#10B981':'#FBBF24';x.beginPath();x.ellipse(512,512,420,72,(i*Math.PI)/7,0,7);x.fill();}x.fillStyle='#D62828';x.fillRect(332,332,360,360);}
+  // trazos de empaste y firma del artista (protagonista, como pide la identidad)
+  let s=0;for(const ch of style)s+=ch.charCodeAt(0);const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
+  for(let b=0;b<160;b++){x.save();x.translate(rnd()*1024,rnd()*1024);x.rotate((rnd()-.5)*.8);x.fillStyle=rnd()>.5?'rgba(255,255,255,.07)':'rgba(0,0,0,.08)';x.fillRect(-25,-6,50,12);x.restore();}
+  x.fillStyle='rgba(255,255,255,.92)';x.font='italic 700 52px Georgia,serif';x.textAlign='right';x.fillText(firma,980,985);
+  return c.toDataURL('image/jpeg',.86);
+}
+
+/* ================= Datos de ejemplo (del concepto de Cristhian) ================= */
+const T0=Date.now()+((1*86400)+(14*3600)+(32*60)+18)*1000; // cierre del primer lote
+const LOTS=[
+ {n:1,artist:'SANS',role:'Artista fundador',title:'Los techos del diablo',y:2025,specs:'130 × 110 cm · Óleo y acrílico sobre lienzo',desc:'Estudio cromático de la arquitectura popular en los cerros de Caracas: bloque rojo expuesto, techos de zinc y luz tropical.',style:'sans_barrio',gc:'#FF5500',base:900,bids:[[7,1450],[4,1400],[12,1350],[4,1200],[9,900]]},
+ {n:2,artist:'SANS',role:'Artista fundador',title:'Rejas y luz de tarde',y:2025,specs:'100 × 100 cm · Acrílico y esmalte sobre tela',desc:'Geometría de herrería urbana y sombras diagonales sobre fachadas caraqueñas al atardecer.',style:'sans_rejas',gc:'#D62828',base:700,bids:[[11,1120],[3,1050],[7,800]]},
+ {n:3,artist:'CUARZO',role:'Artista fundadora',title:'La noche de la platabanda',y:2025,specs:'120 × 120 cm · Técnica mixta sobre lienzo',desc:'Paisaje nocturno donde antenas, tanques y ventanas iluminadas dialogan con el imaginario gráfico alternativo.',style:'cuarzo_noche',gc:'#2a3446',base:800,bids:[[9,1340],[2,1280],[14,1000]]},
+ {n:4,artist:'CUARZO',role:'Artista fundadora',title:'El grito en el bloque',y:2025,specs:'95 × 95 cm · Serigrafía intervenida y óleo',desc:'Homenaje a los fanzines fotocopiados y los carteles de conciertos independientes de Caracas y Valencia.',style:'cuarzo_punk',gc:'#991B1B',base:600,bids:[[15,980],[7,900],[3,650]]},
+ {n:5,artist:'V. ROJAS',role:'Invitado · Valencia (ejemplo)',title:'Estudio de concreto y óxido',y:2025,specs:'90 × 90 cm · Pigmento industrial y acrílico',desc:'Abstracción brutalista inspirada en las estructuras inconclusas y cabillas expuestas de la zona industrial de Valencia.',style:'invitado_concreto',gc:'#EA580C',base:450,bids:[[4,740],[8,680],[2,500]]},
+ {n:6,artist:'K. MENDOZA',role:'Invitada · Maracay (ejemplo)',title:'Trópico en gavera',y:2025,specs:'85 × 85 cm · Óleo sobre lino',desc:'Vegetación aragüeña frente a objetos plásticos cotidianos de la calle venezolana.',style:'invitado_tropico',gc:'#B91C1C',base:400,bids:[]},
+];
+LOTS.forEach((l,i)=>{l.end=T0+i*R.escalonadoMin*60e3;l.bids=l.bids.map(([p,v],j)=>({p,v,t:Date.now()-(j*17+4)*60e3}));l.estado='En subasta';l.code='PLT-01-L0'+l.n;l.img=null;});
+const img=l=>l.img||(l.img=paint(l.style,l.artist[0]+l.artist.slice(1).toLowerCase()+' 25'));
+let ME=null; // postor registrado
+const ARTISTS=[
+ {n:'SANS',real:'Gabriel',rol:'Artista fundador',bio:'Arquitectura popular, color y geometría urbana: techos, rejas y cerros de Caracas.',lotes:[1,2]},
+ {n:'CUARZO',real:'Diana',rol:'Artista fundadora',bio:'Noche, ciudad y gráfica independiente: fanzines, afiches fotocopiados y luz de neón.',lotes:[3,4]},
+ {n:'Invitados',real:'Escena Valencia y Maracay',rol:'Artistas invitados (perfiles de ejemplo)',bio:'Cada Drop abre cupos curados para artistas emergentes de la región.',lotes:[5,6]},
+];
+
+/* ================= Utilidades ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+const pad=n=>String(n).padStart(2,'0');
+const lead=l=>l.bids.length?l.bids[0].v:0;
+const actual=l=>lead(l)||l.base;
+const minNext=l=>l.bids.length?lead(l)+incremento(lead(l)):l.base;
+function left(ms){if(ms<=0)return null;const s=Math.floor(ms/1e3);return{d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60};}
+function fmt(ms){const t=left(ms);if(!t)return'CERRADO';return(t.d?pad(t.d)+'D ':'')+pad(t.h)+':'+pad(t.m)+':'+pad(t.s);}
+let tt;function toast(m,sub){$('#tcode').textContent='#TX-'+Math.floor(1000+Math.random()*9000);$('#tmsg').textContent=m;$('#tsub').textContent=sub||'';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),3800);}
+function modal(h){$('#modal').innerHTML=h;$('#ov').classList.add('on');const f=$('#modal').querySelector('input,button');f&&f.focus();}
+function closeModal(){$('#ov').classList.remove('on');}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+function guairaSplit(h){ // cómo se reparte un precio (martillo o precio fijo)
+  return{comprador:h,artista:h*R.artista,guaira:h*R.guaira,plat:h*R.plataforma};
+}
+
+/* ================= Registro de postor ================= */
+window.openRegister=function(after){
+  if(ME){toast('YA TIENES PALETA: POSTOR #'+pad(ME.p),'Tus pujas salen con ese número.');return;}
+  modal(`<div class="hz"></div><div class="pin"><h3>Registro de postor</h3>
+  <p class="note">Tu nombre nunca se publica. En el libro de pujas apareces como <b>POSTOR #XX</b>. Lo pedimos para poder cobrarte y entregarte la obra si ganas.</p>
+  <form id="regf"><label class="f">Nombre y apellido<input name="n" required autocomplete="name"></label>
+  <label class="f">WhatsApp<input name="w" required inputmode="tel" placeholder="+58 4xx xxx xxxx" autocomplete="tel"></label>
+  <label class="f">Ciudad de entrega<select name="c"><option>Caracas</option><option>Valencia</option><option>Maracay</option><option>Otra (cotizar envío)</option></select></label>
+  <label class="chk"><input type="checkbox" required> <span>Acepto las reglas: si gano, pago en ${R.horasPago} h a Platabanda, que guarda el dinero hasta la entrega. Si no pago, el lote pasa al segundo postor.</span></label>
+  <div class="row"><button class="btn b-rojo">Recibir mi paleta</button><button type="button" class="btn b-line" onclick="closeModal()">Cancelar</button></div></form></div>`);
+  $('#regf').onsubmit=e=>{e.preventDefault();ME={p:16+Math.floor(Math.random()*70),n:e.target.n.value.trim(),c:e.target.c.value};
+    $('#paletaBtn').textContent='POSTOR #'+pad(ME.p);$('#paletaBtn').classList.add('ok');closeModal();toast('PALETA ASIGNADA: POSTOR #'+pad(ME.p),'Ya puedes pujar en cualquier lote del Drop #01.');if(typeof after==='function')after();};
+};
+
+/* ================= Pujas ================= */
+window.bid=function(n,amount){
+  const l=LOTS.find(x=>x.n===n);if(!ME)return openRegister(()=>bid(n,amount));
+  if(l.end<=Date.now())return toast('ESTE LOTE YA CERRÓ','No se aceptan más pujas.');
+  const min=minNext(l);
+  if(!amount||amount<min)return toast('LA PUJA MÍNIMA ES '+usd(min),'Incremento de '+usd(incremento(actual(l)))+' en este tramo de precio.');
+  if(l.bids.length&&l.bids[0].p===ME.p)return toast('YA VAS GANANDO ESTE LOTE','Espera a que alguien te supere.');
+  l.bids.unshift({p:ME.p,v:amount,t:Date.now(),me:true});
+  let ext='';const rest=l.end-Date.now();
+  if(rest<R.antiSnipingMin*60e3){l.end=Date.now()+R.extensionMin*60e3;ext=' · cierre extendido '+R.extensionMin+' min';}
+  toast('PUJA LÍDER: '+usd(amount)+' EN LOTE #'+pad(n),'Sin cargos extra: pagarías '+usd(amount)+ext);
+  render();
+};
+
+/* ================= Vistas ================= */
+function lotCard(l){const t=l.end-Date.now();
+  return `<button class="lot" onclick="location.hash='lote-${l.n}'" aria-label="Lote ${l.n}, ${esc(l.title)}">
+  <div class="g"><div class="gavera" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)} de ${esc(l.artist)}" loading="lazy"></div></div>
+  <div class="ticket"><div class="t1"><span>LOTE #${pad(l.n)} · ${esc(l.artist)}</span><span class="red">● ${t>0?'EN VIVO':'CERRADO'}</span></div>
+  <div class="tt">${esc(l.title.toUpperCase())}</div>
+  <div class="t3"><span><span style="font-size:.65rem;opacity:.7">${l.bids.length?'PUJA ACTUAL':'PRECIO BASE'}</span><br><span class="amt">${usd(actual(l))}</span></span>
+  <span style="text-align:right;font-size:.7rem">${l.bids.length} pujas<br><b data-cd="${l.n}">${fmt(t)}</b></span></div></div></button>`;}
+
+function vInicio(){const l=LOTS[0];const t=left(T0-Date.now())||{d:0,h:0,m:0,s:0};
+  return `<section class="wrap"><div class="hero"><div>
+   <span class="tag t-rojo">DROP #01</span> <span class="tag t-cian">● EN VIVO</span>
+   <h1 class="disp">ARTE EMERGENTE VENEZOLANO, A MARTILLO.</h1>
+   <p>Seis obras originales, una sola noche de cierre. Pujas con tu número de postor, pagas a Platabanda y le pagamos al artista cuando la obra llega a tus manos.</p>
+   <div class="clockbig" aria-label="Tiempo para el cierre del primer lote"><div><b id="hd">${pad(t.d)}</b><span>DÍAS</span></div><div><b id="hh">${pad(t.h)}</b><span>HORAS</span></div><div><b id="hm">${pad(t.m)}</b><span>MIN</span></div><div><b id="hs">${pad(t.s)}</b><span>SEG</span></div></div>
+   <div class="row"><a class="btn b-rojo" href="#lotes">Ver los 6 lotes</a><a class="btn b-line" href="#como-funciona">Cómo funciona</a></div>
+   <p class="note" style="margin-top:14px">Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos. Una puja en los últimos ${R.antiSnipingMin} minutos extiende el cierre.</p>
+  </div><div class="gavera" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)}"></div></div>
+  <h2 class="sec" id="lotes">LOTES DEL DROP #01</h2><p class="sub">Toca un lote para ver la ficha, el certificado y pujar.</p>
+  <div class="lots">${LOTS.map(lotCard).join('')}</div>
+  <h2 class="sec">ASÍ DE SIMPLE</h2>
+  <div class="steps">${[['Regístrate','Recibes tu paleta anónima: POSTOR #XX.'],['Puja','Incrementos fijos por tramo de precio. Ves quién va ganando, nunca su nombre.'],['Gana y paga','Tienes '+R.horasPago+' h. Pago Móvil, transferencia, Zelle o USDT.'],['Recibe','Entrega en Caracas, Valencia y Maracay con certificado en papel factura y tinta roja.'],['Se libera','Con tu confirmación de entrega le pagamos al artista.']].map((s,i)=>`<div class="step"><b>0${i+1}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div></section>`;}
+
+function vLote(n,side){const l=LOTS.find(x=>x.n===+n);if(!l)return vInicio();const t=l.end-Date.now();const sp=guairaSplit(minNext(l));const inc=incremento(actual(l));
+  const mine=ME&&l.bids.length&&l.bids[0].p===ME.p;
+  return `<section class="wrap"><p><a href="#inicio" style="color:var(--mut)">← Volver al Drop</a></p><div class="detail"><div>
+   ${side==='cert'?certHTML(l):`<div class="gavera" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)} de ${esc(l.artist)}"></div>`}
+   <div class="flip"><button class="${side!=='cert'?'on':''}" onclick="SIDE='obra';render()">FRENTE · OBRA</button><button class="${side==='cert'?'on':''}" onclick="SIDE='cert';render()">REVERSO · CERTIFICADO</button></div>
+   <span class="tag t-gav">LOTE #${pad(l.n)}</span> <span class="mono" style="font-size:.8rem;color:var(--mut)">${esc(l.artist)} · ${esc(l.role.toUpperCase())}</span>
+   <h1 class="disp" style="font-size:clamp(2rem,4.5vw,3.2rem);line-height:1.02;margin:.2em 0">${esc(l.title.toUpperCase())} (${l.y})</h1>
+   <p class="mono" style="color:var(--mut);font-size:.85rem">${esc(l.specs)} · Pieza única</p><p>${esc(l.desc)}</p>
+  </div><aside class="panel"><div class="hz"></div><div class="pin">
+   <div class="kv"><span>${l.bids.length?'PUJA LÍDER':'PRECIO BASE'}</span><span class="tag t-cian">CIERRE EXTENDIDO +${R.extensionMin} MIN</span></div>
+   <div class="big">${usd(actual(l))} <span style="font-size:1rem">USD</span></div>
+   ${mine?'<p class="mono" style="color:var(--cian);font-size:.8rem;margin:.3em 0">● VAS GANANDO ESTE LOTE</p>':''}
+   <div class="kv"><span>CIERRA EN</span><b data-cd="${l.n}">${fmt(t)}</b></div>
+   <div class="kv"><span>INCREMENTO MÍNIMO</span><b>${usd(inc)}</b></div>
+   ${t>0?`<div class="quick"><button onclick="bid(${l.n},minNext_(${l.n}))">${usd(minNext(l))}</button><button onclick="bid(${l.n},minNext_(${l.n})+${inc})">${usd(minNext(l)+inc)}</button><button onclick="bid(${l.n},minNext_(${l.n})+${inc*3})">${usd(minNext(l)+inc*3)}</button></div>
+   <div class="inp"><input id="cbid" type="number" inputmode="numeric" min="${minNext(l)}" step="${inc}" value="${minNext(l)}" aria-label="Monto de tu puja en USD"><button class="btn b-rojo" onclick="bid(${l.n},+document.getElementById('cbid').value)">PUJAR</button></div>
+   <p class="note">Pagas exactamente tu puja, sin cargos extra. De cada $100: $55 al artista, $35 a Platabanda y $10 a La Guaira. ${ME?'Pujas como <b style="color:var(--cian)">POSTOR #'+pad(ME.p)+'</b>.':'Te pediremos registrarte al pujar.'}</p>`
+   :(l.estado==='A la venta (precio fijo)'?`<p class="mono" style="color:var(--gav)">SIN PUJAS EN EL DROP · DISPONIBLE A PRECIO FIJO</p><button class="btn b-rojo" style="width:100%;justify-content:center" onclick="comprar(${l.n})">COMPRAR A ${usd(l.base)}</button>`:`<p class="mono">LOTE CERRADO · ${l.estado.toUpperCase()}</p>`)}
+   <div class="kv" style="margin-top:8px"><span>LIBRO DE PUJAS (ANÓNIMO)</span><span>${l.bids.length}</span></div>
+   <ul class="book">${l.bids.map(b=>`<li><span>POSTOR #${pad(b.p)}${b.me?' (TÚ)':''}</span><span>${usd(b.v)} · ${ago(b.t)}</span></li>`).join('')||'<li>Sin pujas todavía</li>'}</ul>
+   <p class="note" style="margin-top:12px">Pagas a Platabanda, que custodia el dinero hasta confirmar la entrega. ${Math.round(R.guaira*100)}% del precio va al programa La Guaira (mecanismo en definición).</p>
+  </div></aside></div></section>`;}
+window.comprar=n=>{const l=LOTS.find(x=>x.n===n);if(!ME)return openRegister(()=>comprar(n));
+ modal(`<div class="hz"></div><div class="pin"><h3>Comprar a precio fijo</h3><div class="ticket" style="margin:12px 0"><div class="t1"><span>LOTE #${pad(l.n)} · POSTOR #${pad(ME.p)}</span><span>PRECIO FIJO</span></div><div class="tt">${esc(l.title.toUpperCase())}</div><div class="t3"><span>TOTAL</span><span class="amt">${usd(l.base)}</span></div></div>
+ <p class="note">Te escribimos por WhatsApp con los datos de pago. Tienes ${R.horasPago} h; Platabanda guarda el dinero hasta que confirmes la entrega.</p><div class="row"><button class="btn b-rojo" id="okbuy">Confirmar compra</button><button class="btn b-line" onclick="closeModal()">Cancelar</button></div></div>`);
+ $('#okbuy').onclick=()=>{l.estado='Vendido a precio fijo';closeModal();toast('LOTE #'+pad(n)+' RESERVADO','Pago pendiente de verificar · '+usd(l.base));render();};};
+function vEncargos(){return `<section class="wrap"><h2 class="sec">ENCARGOS</h2><p class="sub">Pídele una obra a medida a un artista fundador. Platabanda coordina el precio, el anticipo del 50% (en custodia) y la entrega.</p>
+ <div class="calc"><form id="encf"><label class="f">Artista<select name="a"><option>SANS</option><option>CUARZO</option></select></label>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Ancho (cm)<input name="w" type="number" value="80" min="20" required></label><label class="f">Alto (cm)<input name="h" type="number" value="100" min="20" required></label></div>
+ <label class="f">Idea, paleta o espacio donde irá<input name="i" placeholder="Ej.: sala con luz de tarde, tonos tierra y rojo"></label>
+ <label class="f">Presupuesto (USD)<input name="b" type="number" value="700" min="100" required></label>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Nombre<input name="n" required></label><label class="f">WhatsApp<input name="t" required inputmode="tel"></label></div>
+ <button class="btn b-rojo">Enviar solicitud</button></form>
+ <div><div class="out" id="encOut" aria-live="polite"></div><div class="card" style="margin-top:14px"><b>Cómo sigue</b><ol style="padding-left:18px;margin:.4em 0 0;color:var(--mut);font-size:.9rem"><li>El artista confirma precio y fecha en 48 h.</li><li>Pagas 50% de anticipo; Platabanda lo custodia.</li><li>Recibes avances por WhatsApp.</li><li>Pagas el resto y te la entregamos con su certificado.</li></ol></div></div></div></section>`;}
+function estEnc(){const f=$('#encf');if(!f)return;const a=(+f.w.value||0)*(+f.h.value||0)/1e4;const lo=Math.max(300,Math.round(a*700/50)*50),hi=Math.round(lo*1.6/50)*50;
+ $('#encOut').innerHTML=`<div style="font-size:.8rem">RANGO ORIENTATIVO PARA ${esc(f.w.value)}×${esc(f.h.value)} CM</div><div class="big">${usd(lo)} – ${usd(hi)}</div><p style="font-size:.8rem;margin:.6em 0 0">Estimado de ejemplo según tamaño. El artista fija el precio final. Anticipo: ${usd(lo/2)} – ${usd(hi/2)}.</p>`;}
+function sendEnc(e){e.preventDefault();const f=e.target;ENC.push({a:f.a.value,m:f.w.value+'×'+f.h.value,b:+f.b.value,n:f.n.value});f.reset();estEnc();toast('SOLICITUD ENVIADA A '+ENC[ENC.length-1].a,'Te escribimos por WhatsApp en menos de 48 h.');}
+let ENC=[];
+window.minNext_=n=>minNext(LOTS.find(x=>x.n===n));
+function ago(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'AHORA':m<60?'HACE '+m+' MIN':'HACE '+Math.round(m/60)+' H';}
+function certHTML(l){return `<div class="cert" aria-label="Certificado de autenticidad"><h3>CERTIFICADO DE AUTENTICIDAD Y ADQUISICIÓN</h3><div class="rl"></div>
+  <div>N.º <b>${l.code}</b></div><div>LOTE #${pad(l.n)} · DROP #01</div><div>OBRA: ${esc(l.title.toUpperCase())} (${l.y})</div><div>ARTISTA: ${esc(l.artist)}</div><div>${esc(l.specs.toUpperCase())}</div>
+  <div style="margin-top:8px">ESTADO: ${l.estado.toUpperCase()}</div><div>VERIFICA ESTE CÓDIGO EN LA WEB › VERIFICAR CERTIFICADO</div>
+  <div class="firma">FIRMA DEL ARTISTA</div><div class="sello">PLATABANDA<br>OBRA<br>ORIGINAL</div></div>`;}
+
+function vArtistas(){return `<section class="wrap"><h2 class="sec">ARTISTAS DEL DROP #01</h2><p class="sub">Sans y Cuarzo son artistas fundadores. Sus páginas personales son independientes; aquí solo vive su lote activo.</p>
+  <div class="cards2">${ARTISTS.map(a=>`<div class="card"><div class="gavera" style="--gc:${LOTS[a.lotes[0]-1].gc};margin-bottom:14px"><img src="${img(LOTS[a.lotes[0]-1])}" alt="Obra de ${esc(a.n)}"></div>
+   <h3>${esc(a.n)}</h3>${a.n!=='Invitados'?'<span class="sealf">ARTISTA FUNDADOR PLATABANDA</span>':''}<p class="note" style="margin:4px 0">${esc(a.real)} · ${esc(a.rol)}</p><p>${esc(a.bio)}</p>
+   <div class="row">${a.lotes.map(n=>`<a class="btn b-line" href="#lote-${n}">Lote #${pad(n)}</a>`).join('')}</div></div>`).join('')}</div></section>`;}
+
+function vComo(){return `<section class="wrap"><h2 class="sec">CÓMO FUNCIONA</h2><p class="sub">Reglas claras antes de pujar. Sin letra pequeña.</p>
+ <div class="scroll"><table class="t stack"><thead><tr><th>Regla</th><th>Cómo es</th></tr></thead><tbody>
+ <tr><td>Paleta anónima</td><td>Te registras con nombre y WhatsApp; públicamente eres POSTOR #XX.</td></tr>
+ <tr><td>Incrementos</td><td>Hasta $499: $25 · de $500 a $999: $50 · desde $1.000: $100.</td></tr>
+ <tr><td>Cierre escalonado</td><td>Un lote cierra cada ${R.escalonadoMin} minutos para que puedas seguirlos todos.</td></tr>
+ <tr><td>Cierre extendido</td><td>Una puja en los últimos ${R.antiSnipingMin} minutos suma ${R.extensionMin} minutos más al lote.</td></tr>
+ <tr><td>Sin cargos extra</td><td>Pagas el precio de martillo y nada más. De cada $100: $55 van al artista, $35 a Platabanda y $10 al programa La Guaira.</td></tr>
+ <tr><td>Después del Drop</td><td>Las obras sin pujas quedan a la venta a su precio base hasta el siguiente Drop.</td></tr>
+ <tr><td>Encargos</td><td>Puedes pedirle una obra a medida a un artista fundador; Platabanda coordina precio, anticipo y entrega.</td></tr>
+ <tr><td>Pago</td><td>${R.horasPago} horas después del cierre. Pago Móvil, transferencia nacional, Zelle, USDT o transferencia internacional.</td></tr>
+ <tr><td>Custodia</td><td>Platabanda guarda el pago y se lo entrega al artista cuando confirmas que recibiste la obra.</td></tr>
+ <tr><td>Si el ganador no paga</td><td>El lote pasa al segundo postor con su última puja.</td></tr>
+ <tr><td>Entrega</td><td>Caracas, Valencia y Maracay coordinada por Platabanda; otras ciudades se cotizan. Por ahora solo envíos nacionales.</td></tr>
+ <tr><td>Certificado</td><td>Papel factura con tinta roja, firmado por el artista y sellado, con código verificable en la web.</td></tr>
+ </tbody></table></div></section>`;}
+
+function vGuaira(){const tot=LOTS.reduce((a,l)=>a+actual(l),0)*R.guaira;
+ return `<section class="wrap"><h2 class="sec">10% LA GUAIRA</h2><p class="sub">Programa de impacto. <b style="color:var(--pap)">En definición:</b> el mecanismo de recaudación, la ejecución y el respaldo legal se cierran antes del Drop #01.</p>
+ <div class="kpis"><div class="kpi"><b>${usd(tot)}</b><span>Equivaldría el 10% con las pujas actuales del Drop #01</span></div><div class="kpi"><b>${Math.round(R.guaira*100)}%</b><span>Del precio de cada obra vendida (subasta, precio fijo o encargo)</span></div><div class="kpi"><b>Por definir</b><span>Quién lo ejecuta en terreno</span></div><div class="kpi"><b>Por definir</b><span>Cómo se rinden cuentas</span></div></div>
+ <p class="note">Mientras no esté definido, esta página no promete montos, lugares ni beneficiarios.</p></section>`;}
+
+function vVerificar(q){const l=q?LOTS.find(x=>x.code===q.toUpperCase().trim()):null;
+ return `<section class="wrap"><h2 class="sec">VERIFICAR CERTIFICADO</h2><p class="sub">Escribe el código impreso en el certificado de tu obra (ejemplo: PLT-01-L01).</p>
+ <form class="inp" style="max-width:520px" onsubmit="event.preventDefault();VQ=this.q.value;render()"><input name="q" value="${esc(q||'')}" placeholder="PLT-01-L01" aria-label="Código del certificado"><button class="btn b-rojo">Verificar</button></form>
+ ${q?(l?`<div class="card" style="margin-top:18px;max-width:620px;border-color:var(--cian)"><span class="tag t-cian">✓ CERTIFICADO VÁLIDO</span><h3 style="margin-top:8px">${esc(l.title.toUpperCase())}</h3><p class="mono" style="font-size:.85rem">${esc(l.code)} · ${esc(l.artist)} · ${esc(l.specs)}<br>Drop #01 · Lote #${pad(l.n)} · Estado: ${esc(l.estado)}</p></div>`
+ :`<div class="card" style="margin-top:18px;max-width:620px;border-color:var(--rojo)"><span class="tag t-rojo">✕ NO ENCONTRADO</span><p>Ese código no corresponde a ninguna obra de Platabanda. Si lo ves en un certificado, escríbenos antes de comprar.</p></div>`):''}</section>`;}
+
+function vPostular(){return `<section class="wrap"><h2 class="sec">PARA ARTISTAS</h2><p class="sub">Publicar no cuesta nada. Si la obra se vende, recibes ${Math.round(R.artista*100)}% del precio; ${Math.round(R.plataforma*100)}% es para Platabanda y ${Math.round(R.guaira*100)}% para La Guaira. Antes de fijar tu precio base, calcula tu piso.</p>
+ <div class="calc"><form id="calcf" onsubmit="event.preventDefault()">
+  <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+  <label class="f">Lienzo y bastidor ($)<input name="l" type="number" value="45" step="1"></label><label class="f">Pinturas ($)<input name="p" type="number" value="25" step="1"></label>
+  <label class="f">Barniz y otros ($)<input name="o" type="number" value="8" step="1"></label><label class="f">Embalaje ($)<input name="e" type="number" value="12" step="1"></label>
+  <label class="f">Horas de trabajo<input name="h" type="number" value="30"></label><label class="f">Tu tarifa mínima por hora ($)<input name="r" type="number" value="6" step="0.5"></label></div>
+  <label class="f">Precio base que piensas poner ($)<input name="q" type="number" value="600"></label></form>
+  <div class="out" id="calcOut" aria-live="polite"></div></div></section>`;}
+function calc(){const f=$('#calcf');if(!f)return;const v=k=>+f[k].value||0;const mat=v('l')+v('p')+v('o')+v('e'),tiempo=v('h')*v('r'),neto=mat+tiempo;
+ const ded=R.plataforma+R.guaira;const piso=neto/(1-ded);const q=v('q');const recibe=q*(1-ded);
+ $('#calcOut').innerHTML=`<div style="font-size:.8rem">TU NETO MÍNIMO POR OBRA</div><div class="big">${usd(neto)}</div><div style="font-size:.78rem">Materiales ${usd(mat)} + tiempo ${usd(tiempo)}</div>
+ <div style="border-top:1px dashed rgba(11,11,11,.4);margin:12px 0;padding-top:12px;font-size:.8rem">PRECIO BASE MÍNIMO (SUBASTA O PRECIO FIJO)</div><div class="big red">${usd(piso)}</div>
+ <p style="font-size:.82rem;margin:12px 0 0">Si tu obra se vende en ${usd(q)}, recibes <b>${usd(recibe)}</b> (${Math.round((1-ded)*100)}% del precio). ${recibe>=neto?'Estás por encima de tu piso: ganas '+usd(recibe-neto)+'.':'Estás por debajo de tu piso: pierdes '+usd(neto-recibe)+'.'}</p>`;}
+
+function vPanel(){
+ const rows=LOTS.map(l=>{const h=lead(l)||(l.estado==='Vendido a precio fijo'?l.base:0);const sp=h?guairaSplit(h):null;return{l,h,sp};});
+ const sold=rows.filter(r=>r.h);const s=k=>sold.reduce((a,r)=>a+r.sp[k],0);const ham=sold.reduce((a,r)=>a+r.h,0);
+ const costos=(46.5+LOTS.length*3)*1.10;
+ return `<section class="wrap"><h2 class="sec">PANEL INTERNO · DROP #01</h2><p class="sub">Vista de Ricardo y Cristhian. Cifras con las pujas líderes actuales; todo simulado.</p>
+ <p class="note">Reparto aprobado el 2026-12-09: de cada $100, $55 al artista, $35 a Platabanda y $10 a La Guaira. Sin cargos extra al comprador.</p>
+ <div class="kpis"><div class="kpi"><b>${usd(s('comprador'))}</b><span>Pagan los compradores</span></div><div class="kpi"><b>${usd(s('artista'))}</b><span>Reciben los artistas</span></div><div class="kpi"><b>${usd(s('guaira'))}</b><span>Programa La Guaira</span></div><div class="kpi"><b>${usd(s('plat')-costos)}</b><span>Le queda a Platabanda después de costos del mes (${usd(costos)})</span></div></div>
+ <div class="scroll"><table class="t stack"><thead><tr><th>Lote</th><th>Artista</th><th class="n">Martillo</th><th class="n">Paga comprador</th><th class="n">Artista</th><th class="n">La Guaira</th><th class="n">Platabanda</th><th>Cierre</th><th>Estado</th></tr></thead><tbody>
+ ${rows.map(({l,h,sp})=>`<tr><td>#${pad(l.n)} ${esc(l.title)}</td><td>${esc(l.artist)}</td><td class="n">${h?usd(h):'—'}</td><td class="n">${sp?usd(sp.comprador):'—'}</td><td class="n">${sp?usd(sp.artista):'—'}</td><td class="n">${sp?usd(sp.guaira):'—'}</td><td class="n">${sp?usd(sp.plat):'—'}</td><td class="mono" data-cd="${l.n}">${fmt(l.end-Date.now())}</td>
+ <td><select class="st" onchange="setEstado(${l.n},this.value)" aria-label="Estado del lote ${l.n}">${['En subasta','Adjudicado · esperando pago','Pago verificado (en custodia)','Entregado','Pagado al artista','No pagó · pasa al 2.º postor','A la venta (precio fijo)','Vendido a precio fijo'].map(o=>`<option ${o===l.estado?'selected':''}>${o}</option>`).join('')}</select></td></tr>`).join('')}
+ <tr><td><b>Total</b></td><td></td><td class="n"><b>${usd(ham)}</b></td><td class="n"><b>${usd(s('comprador'))}</b></td><td class="n"><b>${usd(s('artista'))}</b></td><td class="n"><b>${usd(s('guaira'))}</b></td><td class="n"><b>${usd(s('plat'))}</b></td><td></td><td></td></tr>
+ </tbody></table></div>
+ <h3 style="margin-top:22px">Encargos recibidos</h3><div class="scroll"><table class="t stack"><thead><tr><th>Artista</th><th>Medidas</th><th class="n">Presupuesto</th><th>Cliente</th></tr></thead><tbody>${ENC.map(e=>`<tr><td>${esc(e.a)}</td><td>${esc(e.m)} cm</td><td class="n">${usd(e.b)}</td><td>${esc(e.n)}</td></tr>`).join('')||'<tr><td colspan="4" class="note">Sin solicitudes todavía (prueba la página Encargos).</td></tr>'}</tbody></table></div>
+ <div class="row" style="margin-top:14px"><button class="btn b-line" onclick="acelerar()">Probar cierre: primer lote cierra en 90 s</button><button class="btn b-line" onclick="cerrarTodo()">Cerrar el Drop ahora</button></div>
+ <p class="note">Reparto: artista ${Math.round(R.artista*100)}%, Platabanda ${Math.round(R.plataforma*100)}%, La Guaira ${Math.round(R.guaira*100)}%. Costos del mes: infraestructura $46.5 + certificados $3 por lote + colchón de 10%. No incluye el tiempo de ustedes ni publicidad (la Fase 1 es orgánica).</p></section>`;}
+window.setEstado=(n,v)=>{LOTS.find(x=>x.n===n).estado=v;toast('LOTE #'+pad(n)+': '+v.toUpperCase());};
+window.acelerar=()=>{LOTS.forEach((l,i)=>l.end=Date.now()+90e3+i*R.escalonadoMin*60e3);toast('MODO PRUEBA','El lote #01 cierra en 90 s. Puja en los últimos 2 min para ver la extensión.');render();};
+window.cerrarTodo=()=>{LOTS.forEach(l=>{l.end=Date.now()-1;if(l.estado==='En subasta')l.estado=l.bids.length?'Adjudicado · esperando pago':'A la venta (precio fijo)';});
+ const mine=LOTS.filter(l=>ME&&l.bids.length&&l.bids[0].p===ME.p);render();
+ if(mine.length){const tot=mine.reduce((a,l)=>a+guairaSplit(lead(l)).comprador,0);
+  modal(`<div class="hz"></div><div class="pin"><h3>¡Ganaste ${mine.length} lote${mine.length>1?'s':''}!</h3><div class="ticket" style="margin:12px 0"><div class="t1"><span>ADJUDICACIÓN · POSTOR #${pad(ME.p)}</span><span>DROP #01</span></div>
+  ${mine.map(l=>`<div class="kv" style="color:#0B0B0B"><span>LOTE #${pad(l.n)} ${esc(l.title.toUpperCase())}</span><b style="color:#0B0B0B">${usd(guairaSplit(lead(l)).comprador)}</b></div>`).join('')}
+  <div class="kv" style="color:#0B0B0B;border-top:1px dashed rgba(11,11,11,.4)"><span>TOTAL A PAGAR EN ${R.horasPago} H</span><b class="red">${usd(tot)}</b></div></div>
+  <p class="note">Te escribimos por WhatsApp con los datos de pago (Pago Móvil, transferencia, Zelle o USDT). Platabanda guarda el dinero hasta que confirmes la entrega.</p><button class="btn b-rojo" onclick="closeModal()">Entendido</button></div>`);}
+ else toast('DROP #01 CERRADO','Los lotes con pujas quedan adjudicados al postor líder.');};
+
+/* ================= Router (hash simple) ================= */
+let SIDE='obra',VQ='';
+function render(){const h=location.hash.slice(1)||'inicio';const [p,id]=h.split('-');
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
+ let v; if(h==='lotes'){v=vInicio();} else if(p==='lote')v=vLote(id,SIDE); else if(h==='artistas')v=vArtistas(); else if(h==='como-funciona')v=vComo();
+ else if(h==='la-guaira')v=vGuaira(); else if(h==='encargos')v=vEncargos(); else if(h==='verificar')v=vVerificar(VQ); else if(h==='artistas-postular')v=vPostular(); else if(h==='panel')v=vPanel(); else v=vInicio();
+ $('#app').innerHTML=v; if(h==='artistas-postular'){$('#calcf').addEventListener('input',calc);calc();}
+ if(h==='encargos'){const f=$('#encf');f.addEventListener('input',estEnc);estEnc();f.onsubmit=sendEnc;}
+ if(h==='lotes')document.getElementById('lotes')?.scrollIntoView();}
+window.render=render;
+window.addEventListener('hashchange',()=>{SIDE='obra';render();if(location.hash!=='#lotes')scrollTo(0,0);});
+setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(el=>{const l=LOTS.find(x=>x.n===+el.dataset.cd);el.textContent=fmt(l.end-Date.now());});
+ const t=left(Math.min(...LOTS.map(l=>l.end))-Date.now());$('#gclock').textContent=t?(t.d?pad(t.d)+'D ':'')+pad(t.h)+':'+pad(t.m)+':'+pad(t.s):'DROP CERRADO';
+ if($('#hd')&&t){$('#hd').textContent=pad(t.d);$('#hh').textContent=pad(t.h);$('#hm').textContent=pad(t.m);$('#hs').textContent=pad(t.s);}},1000);
+render();
+}
+</script>
+</body>
+</html>

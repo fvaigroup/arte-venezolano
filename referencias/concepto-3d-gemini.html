@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PLATABANDA — Subastas de Arte Contemporáneo Venezolano | F&V AI Group</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Anton (Display), JetBrains Mono (Ticker/Datos), Space Grotesk (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Three.js r128 + RoomEnvironment para iluminación PBR realista -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Anton', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+            sans: ['Space Grotesk', 'sans-serif'],
+          },
+          colors: {
+            asfalto: '#0B0B0B',
+            papel: '#EAE5DC',
+            carmesi: '#D62828',
+            gavera: '#FF5500',
+            cian: '#6EE7F5',
+            ladrillo: '#9E3B2B',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #0B0B0B;
+      color: #EAE5DC;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* Canvas 3D a sangre completa */
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Textura sutil de ruido/grano fotocopia sobre el viewport */
+    .xerox-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.045;
+      background-image: radial-gradient(#EAE5DC 0.75px, transparent 0.75px);
+      background-size: 4px 4px;
+    }
+
+    /* Borde dentado tipo ticket térmico / zine */
+    .ticket-card {
+      background: rgba(11, 11, 11, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(234, 229, 220, 0.35);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.75);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .ticket-card:hover {
+      border-color: #6EE7F5;
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 18px 40px rgba(110, 231, 245, 0.18);
+    }
+
+    /* Rayas de precaución tipo obra */
+    .hazard-stripe {
+      background: repeating-linear-gradient(
+        -45deg,
+        #0B0B0B,
+        #0B0B0B 8px,
+        #D62828 8px,
+        #D62828 16px
+      );
+    }
+
+    /* Scrollbar limpio dentro de los modales */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #D62828;
+      border-radius: 999px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.35); }
+    }
+    .live-dot {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    @keyframes floatHint {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(5px); }
+    }
+    .float-hint {
+      animation: floatHint 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Contenedor WebGL 3D (Toda la pantalla es el edificio de bloque rojo) -->
+  <div id="webgl-container"></div>
+  <div class="xerox-grain"></div>
+
+  <!-- Capa de Etiquetas Flotantes Ancladas a los Objetos 3D (Tickets de Lotes y Mural La Guaira) -->
+  <div id="annotations-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- NAVEGACIÓN SUPERIOR MINIMALISTA FLOTANTE (Sin cajas que tapen el ladrillo) -->
+  <header class="fixed top-0 left-0 right-0 z-30 px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between pointer-events-none">
+    <!-- Marca + Emblema El Zamuro -->
+    <button onclick="travelToFloor(0)" class="pointer-events-auto flex items-center gap-3 group text-left focus:outline-none">
+      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-asfalto/80 border border-papel/40 flex items-center justify-center shadow-lg group-hover:border-cian transition-colors">
+        <!-- SVG Emblema Grabado El Zamuro -->
+        <svg viewBox="0 0 64 64" class="w-7 h-7 fill-papel group-hover:fill-cian transition-colors">
+          <path d="M44 10c-3.5 0-6.5 2.1-7.8 5.1L26 21l-12 6 5 4-7 9 11-3 5 8 7-6 9 11 2-12 7-7c2.8-2.8 4-7.1 2.7-11.2-.8-2.5-2.6-4.7-4.9-6.1L49 11c-1.5-.6-3.2-1-5-1zm-1.5 4.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6z"/>
+          <path d="M10 52h44v3H10zM16 48v7M24 48v7M32 48v7M40 48v7M48 48v7" stroke="#EAE5DC" stroke-width="2" fill="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-display text-2xl sm:text-3xl tracking-wider text-papel drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">PLATABANDA</span>
+          <span class="hidden md:inline-block font-mono text-[10px] px-2 py-0.5 rounded bg-carmesi text-papel font-bold tracking-widest uppercase">DROP #01</span>
+        </div>
+        <p class="font-mono text-[10px] sm:text-[11px] text-papel/85 tracking-widest uppercase drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]">
+          SUBASTAS DE ARTE CONTEMPORÁNEO • F&amp;V AI GROUP
+        </p>
+      </div>
+    </button>
+
+    <!-- Enlaces Minimalistas + Reloj en Vivo -->
+    <nav class="pointer-events-auto flex items-center gap-2.5 sm:gap-5">
+      <button onclick="travelToFloor(1)" class="hidden xl:inline-block font-mono text-xs tracking-widest uppercase text-papel/90 hover:text-cian transition-colors drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+        SANS [P3]
+      </button>
+      <button onclick="travelToFloor(2)" class="hidden xl:inline-block font-mono text-xs tracking-widest uppercase text-papel/90 hover:text-cian transition-colors drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+        CUARZO [P2]
+      </button>
+      <button onclick="travelToFloor(4)" class="hidden md:inline-flex items-center gap-1.5 font-mono text-xs tracking-widest uppercase text-cian hover:text-papel transition-colors drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+        <span>10% LA GUAIRA</span>
+        <span id="nav-guaira-total" class="px-1.5 py-0.5 rounded bg-asfalto/80 border border-cian/40 text-[11px] font-bold">$626</span>
+      </button>
+      <!-- Alternador de Iluminación PBR (Noche de Subasta / Tarde Caraqueña) -->
+      <button id="lighting-toggle" onclick="toggleLightingMood()" class="font-mono text-[10px] sm:text-xs tracking-wider uppercase px-3 py-2 rounded-lg bg-asfalto/80 hover:border-cian text-papel border border-papel/35 transition-all shadow-lg flex items-center gap-1.5" title="Cambiar atmósfera de luz">
+        <span id="lighting-icon">☾</span>
+        <span id="lighting-label" class="hidden sm:inline">NOCHE</span>
+      </button>
+      <button onclick="openVipModal()" class="font-mono text-[11px] sm:text-xs font-bold tracking-wider uppercase px-3.5 py-2 rounded-lg bg-asfalto/85 hover:bg-carmesi text-papel border border-papel/40 hover:border-papel transition-all shadow-lg">
+        CONCIERGE VIP
+      </button>
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-asfalto/85 border border-carmesi/60 font-mono text-xs">
+        <span class="w-2 h-2 rounded-full bg-carmesi live-dot"></span>
+        <span id="global-timer" class="text-papel font-semibold">01D:14H:32M:18S</span>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ASCENSOR ARQUITECTÓNICO DERECHO (HUD de Navegación por Pisos) -->
+  <aside aria-label="Ascensor de pisos" class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-30 flex flex-col items-end gap-2.5">
+    <div class="bg-asfalto/80 backdrop-blur-md border border-papel/25 rounded-xl p-2 sm:p-2.5 shadow-2xl flex flex-col gap-1.5">
+      <div class="font-mono text-[9px] text-papel/50 uppercase tracking-widest text-right px-1.5 pb-1 border-b border-papel/15">
+        NIVEL
+      </div>
+      <button data-floor="0" onclick="travelToFloor(0)" class="elevator-btn group flex items-center justify-end gap-2 px-2 py-1.5 rounded-lg text-right transition-all bg-carmesi/25 border border-carmesi text-papel">
+        <span class="hidden sm:inline font-mono text-[10px] tracking-wider uppercase">04 PLATABANDA</span>
+        <span class="sm:hidden font-mono text-[10px] font-bold">04</span>
+        <span class="w-2 h-2 rounded-full bg-cian"></span>
+      </button>
+      <button data-floor="1" onclick="travelToFloor(1)" class="elevator-btn group flex items-center justify-end gap-2 px-2 py-1.5 rounded-lg text-right transition-all border border-transparent text-papel/70 hover:text-papel hover:bg-white/5">
+        <span class="hidden sm:inline font-mono text-[10px] tracking-wider uppercase">03 SANS</span>
+        <span class="sm:hidden font-mono text-[10px] font-bold">03</span>
+        <span class="w-2 h-2 rounded-full bg-papel/30"></span>
+      </button>
+      <button data-floor="2" onclick="travelToFloor(2)" class="elevator-btn group flex items-center justify-end gap-2 px-2 py-1.5 rounded-lg text-right transition-all border border-transparent text-papel/70 hover:text-papel hover:bg-white/5">
+        <span class="hidden sm:inline font-mono text-[10px] tracking-wider uppercase">02 CUARZO</span>
+        <span class="sm:hidden font-mono text-[10px] font-bold">02</span>
+        <span class="w-2 h-2 rounded-full bg-papel/30"></span>
+      </button>
+      <button data-floor="3" onclick="travelToFloor(3)" class="elevator-btn group flex items-center justify-end gap-2 px-2 py-1.5 rounded-lg text-right transition-all border border-transparent text-papel/70 hover:text-papel hover:bg-white/5">
+        <span class="hidden sm:inline font-mono text-[10px] tracking-wider uppercase">01 INVITADOS</span>
+        <span class="sm:hidden font-mono text-[10px] font-bold">01</span>
+        <span class="w-2 h-2 rounded-full bg-papel/30"></span>
+      </button>
+      <button data-floor="4" onclick="travelToFloor(4)" class="elevator-btn group flex items-center justify-end gap-2 px-2 py-1.5 rounded-lg text-right transition-all border border-transparent text-papel/70 hover:text-papel hover:bg-white/5">
+        <span class="hidden sm:inline font-mono text-[10px] tracking-wider uppercase">PB LA GUAIRA</span>
+        <span class="sm:hidden font-mono text-[10px] font-bold">PB</span>
+        <span class="w-2 h-2 rounded-full bg-papel/30"></span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- CONTROLES INFERIORES: INTERRUPTOR DE AUDIO AMBIENTAL + INDICADOR DE DESCENSO -->
+  <div class="fixed bottom-4 sm:bottom-6 left-4 sm:left-8 right-4 sm:right-8 z-30 flex items-end justify-between pointer-events-none">
+    <!-- Pill Toggle de Audio WebAudio (Viento en la platabanda -> Hum urbano subterráneo) -->
+    <button id="audio-toggle" onclick="toggleAmbientAudio()" class="pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-asfalto/85 backdrop-blur-md border border-papel/35 hover:border-cian text-papel transition-all shadow-xl">
+      <div id="audio-pill-track" class="w-8 h-4 rounded-full bg-white/15 relative transition-colors flex items-center px-0.5">
+        <div id="audio-pill-knob" class="w-3 h-3 rounded-full bg-papel transition-transform translate-x-0"></div>
+      </div>
+      <span id="audio-label" class="font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-papel/85">SONIDO: OFF</span>
+    </button>
+
+    <!-- Indicador de Scroll / Descenso -->
+    <div id="scroll-prompt" class="hidden sm:flex flex-col items-center gap-1 bg-asfalto/75 backdrop-blur-sm px-4 py-2 rounded-xl border border-papel/20 float-hint">
+      <span class="font-mono text-[10px] tracking-widest uppercase text-papel/85">SCROLL O DESLIZA PARA BAJAR DEL RANCHO</span>
+      <svg class="w-4 h-4 text-cian" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+      </svg>
+    </div>
+
+    <!-- Sello F&V AI Group -->
+    <div class="hidden md:block text-right font-mono text-[10px] text-papel/75 bg-asfalto/75 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-papel/20">
+      ARQUITECTURA: <span class="text-papel font-semibold">F&amp;V AI GROUP</span> • R. FREITES
+    </div>
+  </div>
+
+  <!-- CAJÓN LATERAL DE INSPECCIÓN 360° Y PUJA EN VIVO (Deja 70% de la escena 3D visible) -->
+  <section id="inspection-drawer" class="fixed inset-y-0 right-0 w-full sm:w-[430px] z-40 transform translate-x-full transition-transform duration-500 ease-out bg-asfalto/95 backdrop-blur-xl border-l-2 border-papel/30 flex flex-col shadow-[-20px_0_60px_rgba(0,0,0,0.9)]">
+    <!-- Barra superior del cajón -->
+    <div class="p-4 sm:p-5 border-b border-papel/20 flex items-center justify-between bg-black/40">
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="drawer-lot-badge" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-carmesi text-papel">LOTE #01</span>
+          <span class="font-mono text-[11px] text-cian uppercase tracking-wider">• MODO 360° ACTIVO</span>
+        </div>
+        <p class="font-mono text-[10px] text-papel/65 mt-1">ARRASTRA LA OBRA EN 3D PARA VER REVERSO Y CERTIFICADO</p>
+      </div>
+      <button onclick="closeInspectionDrawer()" class="p-2.5 rounded-lg bg-white/10 hover:bg-carmesi text-papel transition-colors font-mono text-xs font-bold">
+        ✕ VOLVER
+      </button>
+    </div>
+
+    <!-- Controles rápidos de rotación 3D -->
+    <div class="px-4 py-2.5 bg-white/5 border-b border-papel/15 flex items-center justify-between gap-2">
+      <button onclick="setArtworkRotation(0)" class="flex-1 py-1.5 px-2 rounded bg-asfalto border border-papel/25 hover:border-cian font-mono text-[10px] uppercase tracking-wider text-papel transition-colors">
+        FRENTE (OBRA)
+      </button>
+      <button onclick="setArtworkRotation(Math.PI)" class="flex-1 py-1.5 px-2 rounded bg-asfalto border border-papel/25 hover:border-cian font-mono text-[10px] uppercase tracking-wider text-cian transition-colors">
+        REVERSO (CERTIFICADO)
+      </button>
+      <button onclick="toggleAutoSpin()" id="autospin-btn" class="py-1.5 px-2.5 rounded bg-asfalto border border-papel/25 hover:border-cian font-mono text-[10px] uppercase tracking-wider text-papel/80 transition-colors">
+        360° AUTO
+      </button>
+    </div>
+
+    <!-- Contenido scrollable del lote -->
+    <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-5">
+      <div>
+        <p id="drawer-artist" class="font-mono text-xs text-gavera font-bold uppercase tracking-widest">SANS • ARTISTA FUNDADOR</p>
+        <h2 id="drawer-title" class="font-display text-3xl text-papel tracking-wide mt-0.5">“LOS TECHOS DEL DIABLO” (2025)</h2>
+        <p id="drawer-specs" class="font-mono text-xs text-papel/75 mt-1">130 x 110 cm • Óleo y acrílico sobre lienzo • Pieza Única</p>
+        <p id="drawer-desc" class="text-sm text-papel/85 mt-2.5 leading-relaxed">
+          Estudio cromático de la arquitectura popular en los cerros de Caracas, explorando el contraste entre el bloque rojo expuesto, los techos de zinc y la luz tropical.
+        </p>
+      </div>
+
+      <!-- Bloque de Puja Actual y Cronómetro -->
+      <div class="rounded-xl border border-papel/25 bg-black/50 overflow-hidden">
+        <div class="hazard-stripe h-2 w-full"></div>
+        <div class="p-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[11px] text-papel/70 uppercase">PUJA LÍDER ACTUAL</span>
+            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-cian/15 text-cian border border-cian/40">ANTI-SNIPING +2M</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-1">
+            <span id="drawer-current-bid" class="font-display text-4xl sm:text-5xl text-papel tracking-wider">$1,450 USD</span>
+            <span id="drawer-guaira-cut" class="font-mono text-[11px] text-cian">10% LA GUAIRA: $145</span>
+          </div>
+          <div class="mt-2 pt-2 border-t border-papel/15 flex items-center justify-between font-mono text-[11px] text-papel/75">
+            <span>CIERRE DEL DROP:</span>
+            <span id="drawer-timer" class="text-papel font-bold">01D : 14H : 32M : 18S</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de Puja Rápida y Oferta Personalizada -->
+      <div class="space-y-2.5">
+        <label class="block font-mono text-[11px] text-papel/80 uppercase tracking-wider">
+          OFERTAR COMO COLECCIONISTA ANÓNIMO (<span class="text-cian">POSTOR #19</span>)
+        </label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="placeQuickBid(50)" class="py-2.5 px-2 rounded-lg bg-white/10 hover:bg-carmesi border border-papel/30 font-mono text-xs font-bold text-papel transition-all">
+            +$50 USD
+          </button>
+          <button onclick="placeQuickBid(100)" class="py-2.5 px-2 rounded-lg bg-white/10 hover:bg-carmesi border border-papel/30 font-mono text-xs font-bold text-papel transition-all">
+            +$100 USD
+          </button>
+          <button onclick="placeQuickBid(250)" class="py-2.5 px-2 rounded-lg bg-white/10 hover:bg-carmesi border border-papel/30 font-mono text-xs font-bold text-papel transition-all">
+            +$250 USD
+          </button>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <div class="relative flex-1">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 font-mono text-sm text-papel/60">$</span>
+            <input id="custom-bid-input" type="number" min="100" step="10" placeholder="Monto USD" class="w-full pl-7 pr-3 py-3 rounded-lg bg-black/70 border border-papel/35 focus:border-cian focus:outline-none font-mono text-sm text-papel" />
+          </div>
+          <button onclick="placeCustomBid()" class="px-5 py-3 rounded-lg bg-carmesi hover:bg-red-600 text-papel font-display text-lg tracking-wider uppercase shadow-lg transition-all">
+            PUJAR AHORA
+          </button>
+        </div>
+      </div>
+
+      <!-- Historial de Pujas Anonimizadas (Privacidad VIP) -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-mono text-[11px] text-papel/75 uppercase tracking-wider">LIBRO DE PUJAS (100% ANÓNIMO)</span>
+          <span class="font-mono text-[10px] text-papel/50">CUSTODIA ESCROW</span>
+        </div>
+        <div id="drawer-bid-history" class="space-y-1.5 font-mono text-xs bg-black/45 p-3 rounded-xl border border-papel/15 max-h-40 overflow-y-auto custom-scroll">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+
+      <!-- Botón Concierge VIP -->
+      <button onclick="openVipModal()" class="w-full py-3 px-4 rounded-xl bg-cian/15 hover:bg-cian/25 border border-cian/50 text-cian font-mono text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
+        <span>★ ASISTENCIA PRIVADA / CONCIERGE VIP (WHATSAPP)</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- MODAL CONCIERGE VIP, CUSTODIA ESCROW & IMPACTO LA GUAIRA -->
+  <div id="vip-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="w-full max-w-2xl rounded-2xl bg-asfalto border-2 border-papel/40 shadow-2xl overflow-hidden text-papel">
+      <div class="p-5 sm:p-6 border-b border-papel/20 flex items-center justify-between bg-carmesi/15">
+        <div>
+          <span class="font-mono text-[11px] text-cian uppercase tracking-widest">COLECCIONISTAS &amp; CUSTODIA MERCANTIL</span>
+          <h3 class="font-display text-2xl sm:text-3xl tracking-wide mt-0.5">SALA VIP PLATABANDA • F&amp;V AI GROUP</h3>
+        </div>
+        <button onclick="closeVipModal()" class="p-2 rounded-lg bg-white/10 hover:bg-carmesi font-mono text-xs font-bold">✕</button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scroll text-sm leading-relaxed">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-white/5 border border-papel/20">
+            <h4 class="font-mono text-xs font-bold text-cian uppercase mb-1.5">1. PRIVACIDAD &amp; PUJA TELEFÓNICA</h4>
+            <p class="text-papel/80 text-xs">
+              Todas las ofertas se registran bajo códigos de paleta anónimos (<code class="text-papel">POSTOR #XX</code>). Para pujas de alto monto o reservas confidenciales, un asesor asignado ejecuta tus ofertas en tiempo real.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-white/5 border border-papel/20">
+            <h4 class="font-mono text-xs font-bold text-cian uppercase mb-1.5">2. CUSTODIA (ESCROW) &amp; PAGOS</h4>
+            <p class="text-papel/80 text-xs">
+              Operamos bajo contrato de comisión mercantil. Aceptamos <strong>Zelle, USDT (Binance), Transferencia Internacional, Transferencia Nacional y Pago Móvil</strong>. Los fondos se liberan al artista tras verificar la entrega física.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-white/5 border border-papel/20">
+            <h4 class="font-mono text-xs font-bold text-gavera uppercase mb-1.5">3. IMPACTO SOCIAL: 10% LA GUAIRA</h4>
+            <p class="text-papel/80 text-xs">
+              El 10% del precio de martillo de cada obra se destina directamente a la compra de materiales de arte, talleres infantiles y recuperación de espacios culturales en Macuto, Maiquetía y Caraballeda, con trazabilidad pública.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-white/5 border border-papel/20">
+            <h4 class="font-mono text-xs font-bold text-gavera uppercase mb-1.5">4. ENTREGA ASEGURADA &amp; CERTIFICADO</h4>
+            <p class="text-papel/80 text-xs">
+              Entrega puerta a puerta con transporte especializado en Caracas, Valencia y Maracay, o embalaje de museo para envíos internacionales. Incluye Certificado de Autenticidad firmado y sellado.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-papel text-asfalto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            <p class="font-display text-lg uppercase">¿DESEAS ASISTENCIA PERSONALIZADA PARA ESTE DROP?</p>
+            <p class="font-mono text-[11px] text-asfalto/80">Respaldo Tecnológico: F&amp;V AI Group • Ricardo Arturo Freites Mederos</p>
+          </div>
+          <button onclick="triggerConciergeToast()" class="w-full sm:w-auto px-5 py-3 rounded-lg bg-asfalto hover:bg-carmesi text-papel font-mono text-xs font-bold uppercase tracking-wider transition-colors">
+            SOLICITAR LLAMADA VIP
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST TIPO TICKET TÉRMICO (Confirmación de Puja / Mensajes del Sistema) -->
+  <div id="ticket-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3">
+    <div class="bg-papel text-asfalto px-5 py-3.5 rounded-xl border-2 border-asfalto shadow-[0_15px_40px_rgba(0,0,0,0.85)] max-w-md">
+      <div class="flex items-center justify-between gap-4 border-b border-dashed border-asfalto/40 pb-1.5 mb-1.5 font-mono text-[10px] font-bold">
+        <span>TICKET PLATABANDA • CUSTODIA F&amp;V</span>
+        <span id="toast-code">#TX-8841</span>
+      </div>
+      <p id="toast-message" class="font-mono text-xs font-bold text-asfalto">PUJA REGISTRADA EXITOSAMENTE</p>
+      <p id="toast-sub" class="font-mono text-[10px] text-asfalto/75 mt-0.5">El Zamuro ha marcado tu lote en vivo.</p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATOS DE LA SUBASTA (LOTS_DATA & FLOOR_Y)
+    // =========================================================================
+    const FLOOR_Y = {
+      0: 15.8,   // 04 PLATABANDA (Azotea, cabillas y El Zamuro)
+      1: 5.5,    // 03 SANS (Artista Fundador)
+      2: -4.0,   // 02 CUARZO (Artista Fundadora)
+      3: -13.5,  // 01 INVITADOS (Escena Emergente)
+      4: -21.8   // PB LA GUAIRA (Impacto Social & Concierge VIP)
+    };
+
+    const LOTS_DATA = [
+      {
+        id: 'LOTE #01',
+        artist: 'SANS',
+        role: 'ARTISTA FUNDADOR',
+        title: '“LOS TECHOS DEL DIABLO” (2025)',
+        specs: '130 x 110 cm • Óleo y acrílico sobre lienzo • Pieza Única',
+        desc: 'Estudio cromático de la arquitectura popular en los cerros de Caracas, explorando el contraste entre el bloque rojo expuesto, los techos de zinc y la luz tropical.',
+        artStyle: 'sans_barrio',
+        crateColor: 0xFF5500,
+        position: { x: -2.35, y: 3.15, z: 1.15 },
+        currentBid: 1450,
+        history: [
+          { bidder: 'POSTOR #07', amount: 1450, time: 'HACE 4 MIN' },
+          { bidder: 'POSTOR #04', amount: 1400, time: 'HACE 19 MIN' },
+          { bidder: 'POSTOR #12', amount: 1350, time: 'HACE 42 MIN' }
+        ]
+      },
+      {
+        id: 'LOTE #02',
+        artist: 'SANS',
+        role: 'ARTISTA FUNDADOR',
+        title: '“REJAS Y LUZ DE TARDE” (2025)',
+        specs: '100 x 100 cm • Acrílico y esmalte sobre tela • Pieza Única',
+        desc: 'Geometría de herrería urbana y sombras diagonales proyectadas sobre fachadas caraqueñas al atardecer.',
+        artStyle: 'sans_rejas',
+        crateColor: 0xD62828,
+        position: { x: 2.35, y: 3.15, z: 1.15 },
+        currentBid: 1120,
+        history: [
+          { bidder: 'POSTOR #11', amount: 1120, time: 'HACE 12 MIN' },
+          { bidder: 'POSTOR #03', amount: 1050, time: 'HACE 1 HORA' }
+        ]
+      },
+      {
+        id: 'LOTE #03',
+        artist: 'CUARZO',
+        role: 'ARTISTA FUNDADORA',
+        title: '“LA NOCHE DE LA PLATABANDA” (2025)',
+        specs: '120 x 120 cm • Técnica mixta sobre lienzo • Pieza Única',
+        desc: 'Paisaje nocturno post-punk donde las antenas, tanques y ventanas iluminadas dialogan con el imaginario gráfico alternativo.',
+        artStyle: 'cuarzo_noche',
+        crateColor: 0x1E293B,
+        position: { x: -2.35, y: -6.35, z: 1.15 },
+        currentBid: 1340,
+        history: [
+          { bidder: 'POSTOR #09', amount: 1340, time: 'HACE 8 MIN' },
+          { bidder: 'POSTOR #02', amount: 1280, time: 'HACE 35 MIN' }
+        ]
+      },
+      {
+        id: 'LOTE #04',
+        artist: 'CUARZO',
+        role: 'ARTISTA FUNDADORA',
+        title: '“EL GRITO EN EL BLOQUE” (2025)',
+        specs: '95 x 95 cm • Serigrafía intervenida y óleo • Pieza Única',
+        desc: 'Homenaje a los fanzines fotocopiados y carteles de conciertos subterráneos de Caracas y Valencia.',
+        artStyle: 'cuarzo_punk',
+        crateColor: 0x991B1B,
+        position: { x: 2.35, y: -6.35, z: 1.15 },
+        currentBid: 980,
+        history: [
+          { bidder: 'POSTOR #15', amount: 980, time: 'HACE 21 MIN' },
+          { bidder: 'POSTOR #07', amount: 900, time: 'HACE 2 HORAS' }
+        ]
+      },
+      {
+        id: 'LOTE #05',
+        artist: 'V. ROJAS (VALENCIA)',
+        role: 'ARTISTA INVITADO • DROP #01',
+        title: '“ESTUDIO DE CONCRETO Y ÓXIDO” (2025)',
+        specs: '90 x 90 cm • Pigmento industrial y acrílico • Pieza Única',
+        desc: 'Abstracción brutalista inspirada en las estructuras inconclusas y cabillas expuestas de la zona industrial de Valencia.',
+        artStyle: 'invitado_concreto',
+        crateColor: 0xEA580C,
+        position: { x: -2.35, y: -15.85, z: 1.15 },
+        currentBid: 740,
+        history: [
+          { bidder: 'POSTOR #04', amount: 740, time: 'HACE 29 MIN' },
+          { bidder: 'POSTOR #08', amount: 680, time: 'HACE 3 HORAS' }
+        ]
+      },
+      {
+        id: 'LOTE #06',
+        artist: 'K. MENDOZA (MARACAY)',
+        role: 'ARTISTA INVITADO • DROP #01',
+        title: '“TRÓPICO EN GAVERA” (2025)',
+        specs: '85 x 85 cm • Óleo sobre lino • Pieza Única',
+        desc: 'Contraste entre vegetación exuberante aragüeña y objetos plásticos cotidianos de la calle venezolana.',
+        artStyle: 'invitado_tropico',
+        crateColor: 0xB91C1C,
+        position: { x: 2.35, y: -15.85, z: 1.15 },
+        currentBid: 630,
+        history: [
+          { bidder: 'POSTOR #14', amount: 630, time: 'HACE 47 MIN' },
+          { bidder: 'POSTOR #01', amount: 580, time: 'HACE 4 HORAS' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. GENERADORES DE TEXTURAS PROCEDURALES PBR (ALBEDO + TANGENT NORMAL + ROUGHNESS)
+    // =========================================================================
+
+    // Convierte un Canvas en escala de grises (Height Map) a un Mapa Normal Tangencial RGB real
+    function heightCanvasToNormalTexture(heightCanvas, strength = 2.5, repeatX = 1, repeatY = 1) {
+      const w = heightCanvas.width;
+      const h = heightCanvas.height;
+      const hCtx = heightCanvas.getContext('2d');
+      const src = hCtx.getImageData(0, 0, w, h).data;
+
+      const normalCanvas = document.createElement('canvas');
+      normalCanvas.width = w;
+      normalCanvas.height = h;
+      const nCtx = normalCanvas.getContext('2d');
+      const dst = nCtx.createImageData(w, h);
+      const out = dst.data;
+
+      for (let y = 0; y < h; y++) {
+        const ym1 = (y - 1 + h) % h;
+        const yp1 = (y + 1) % h;
+        for (let x = 0; x < w; x++) {
+          const xm1 = (x - 1 + w) % w;
+          const xp1 = (x + 1) % w;
+
+          // Muestreo Sobel para pendientes suaves y nítidas
+          const tl = src[(ym1 * w + xm1) * 4] / 255;
+          const t  = src[(ym1 * w + x)   * 4] / 255;
+          const tr = src[(ym1 * w + xp1) * 4] / 255;
+          const l  = src[(y   * w + xm1) * 4] / 255;
+          const r  = src[(y   * w + xp1) * 4] / 255;
+          const bl = src[(yp1 * w + xm1) * 4] / 255;
+          const b  = src[(yp1 * w + x)   * 4] / 255;
+          const br = src[(yp1 * w + xp1) * 4] / 255;
+
+          const dX = (tr + 2 * r + br) - (tl + 2 * l + bl);
+          const dY = (bl + 2 * b + br) - (tl + 2 * t + tr);
+
+          let nx = -dX * strength;
+          let ny = -dY * strength;
+          let nz = 1.0;
+          const invLen = 1.0 / Math.sqrt(nx * nx + ny * ny + nz * nz);
+          nx *= invLen;
+          ny *= invLen;
+          nz *= invLen;
+
+          const idx = (y * w + x) * 4;
+          out[idx]     = Math.round((nx * 0.5 + 0.5) * 255);
+          out[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+          out[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+          out[idx + 3] = 255;
+        }
+      }
+      nCtx.putImageData(dst, 0, 0);
+
+      const tex = new THREE.CanvasTexture(normalCanvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      return tex;
+    }
+
+    // Texturas PBR 1024x1024 de Bloque Rojo Venezolano Sin Frisar (Albedo + Normal + Roughness)
+    function createBrickPBRTextures() {
+      const width = 1024;
+      const height = 1024;
+
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = width;
+      colorCanvas.height = height;
+      const ctx = colorCanvas.getContext('2d');
+
+      const heightCanvas = document.createElement('canvas');
+      heightCanvas.width = width;
+      heightCanvas.height = height;
+      const hCtx = heightCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = width;
+      roughCanvas.height = height;
+      const rCtx = roughCanvas.getContext('2d');
+
+      // Mortero / pega de cemento gris hundido
+      ctx.fillStyle = '#524E49';
+      ctx.fillRect(0, 0, width, height);
+
+      hCtx.fillStyle = 'rgb(28, 28, 28)';
+      hCtx.fillRect(0, 0, width, height);
+
+      rCtx.fillStyle = 'rgb(245, 245, 245)'; // Mortero muy mate
+      rCtx.fillRect(0, 0, width, height);
+
+      const rows = 12;
+      const cols = 6;
+      const mortar = 12;
+      const brickW = width / cols;
+      const brickH = height / rows;
+
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2 === 0) ? 0 : brickW * 0.5;
+        for (let c = -1; c <= cols; c++) {
+          const x = c * brickW + offset + mortar * 0.5;
+          const y = r * brickH + mortar * 0.5;
+          const w = brickW - mortar;
+          const h = brickH - mortar;
+
+          // Variación auténtica de cocción de arcilla venezolana (terracota, quemado, ocre)
+          const hue = 11 + (Math.random() * 9 - 4.5);
+          const sat = 54 + (Math.random() * 18 - 9);
+          const light = 35 + (Math.random() * 14 - 7);
+          ctx.fillStyle = `hsl(${hue}, ${sat}%, ${light}%)`;
+          ctx.fillRect(x, y, w, h);
+
+          // Borde biselado en mapa de altura para profundidad realista en la junta
+          const grad = hCtx.createLinearGradient(x, y, x, y + h);
+          grad.addColorStop(0, 'rgb(165,165,165)');
+          grad.addColorStop(0.08, 'rgb(220,220,220)');
+          grad.addColorStop(0.92, 'rgb(215,215,215)');
+          grad.addColorStop(1, 'rgb(155,155,155)');
+          hCtx.fillStyle = grad;
+          hCtx.fillRect(x, y, w, h);
+
+          // Rugosidad de arcilla cocida (varía entre bloques más vitrificados y más porosos)
+          const rVal = 195 + Math.floor(Math.random() * 45);
+          rCtx.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+          rCtx.fillRect(x, y, w, h);
+
+          // Estrías horizontales características del bloque de arcilla hueco (en color y relieve)
+          for (let s = 1; s <= 4; s++) {
+            const sy = y + (h / 5) * s;
+            ctx.fillStyle = 'rgba(22, 10, 5, 0.22)';
+            ctx.fillRect(x + 3, sy, w - 6, 3);
+
+            hCtx.fillStyle = 'rgb(135, 135, 135)';
+            hCtx.fillRect(x + 3, sy, w - 6, 3);
+          }
+
+          // Rebabas y salpicaduras de cemento gris sobre los ladrillos
+          if (Math.random() > 0.52) {
+            const mx = x + Math.random() * (w - 20);
+            const my = y + (Math.random() > 0.5 ? 2 : h - 14);
+            ctx.fillStyle = 'rgba(118, 114, 108, 0.42)';
+            ctx.beginPath();
+            ctx.ellipse(mx, my, 12 + Math.random() * 18, 5 + Math.random() * 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            hCtx.fillStyle = 'rgb(240, 240, 240)';
+            hCtx.beginPath();
+            hCtx.ellipse(mx, my, 10, 5, 0, 0, Math.PI * 2);
+            hCtx.fill();
+          }
+        }
+      }
+
+      // Micro-porosidad mineral en toda la superficie
+      for (let i = 0; i < 32000; i++) {
+        const gx = Math.random() * width;
+        const gy = Math.random() * height;
+        const isDark = Math.random() > 0.45;
+        ctx.fillStyle = isDark ? 'rgba(15,8,4,0.09)' : 'rgba(255,235,215,0.05)';
+        ctx.fillRect(gx, gy, 2, 2);
+
+        hCtx.fillStyle = isDark ? 'rgba(90,90,90,0.35)' : 'rgba(250,250,250,0.25)';
+        hCtx.fillRect(gx, gy, 2, 2);
+      }
+
+      const repeatX = 3.5;
+      const repeatY = 6.5;
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(repeatX, repeatY);
+      map.encoding = THREE.sRGBEncoding;
+
+      const normalMap = heightCanvasToNormalTexture(heightCanvas, 3.2, repeatX, repeatY);
+
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.wrapS = THREE.RepeatWrapping;
+      roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(repeatX, repeatY);
+
+      return { map, normalMap, roughnessMap };
+    }
+
+    // Texturas PBR de Concreto Vaciado (Encofrado + Poros + Normal Map real)
+    function createConcretePBRTextures() {
+      const size = 1024;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      const heightCanvas = document.createElement('canvas');
+      heightCanvas.width = size;
+      heightCanvas.height = size;
+      const hCtx = heightCanvas.getContext('2d');
+
+      ctx.fillStyle = '#6B6863';
+      ctx.fillRect(0, 0, size, size);
+
+      hCtx.fillStyle = 'rgb(140, 140, 140)';
+      hCtx.fillRect(0, 0, size, size);
+
+      // Marcas de tablas de encofrado de madera
+      const plankH = size / 8;
+      for (let p = 0; p < 8; p++) {
+        const py = p * plankH;
+        const tone = 98 + Math.floor(Math.random() * 18);
+        ctx.fillStyle = `rgb(${tone}, ${tone - 3}, ${tone - 6})`;
+        ctx.fillRect(0, py, size, plankH - 2);
+
+        ctx.fillStyle = 'rgba(30, 28, 26, 0.35)';
+        ctx.fillRect(0, py + plankH - 2, size, 2);
+        hCtx.fillStyle = 'rgb(75, 75, 75)';
+        hCtx.fillRect(0, py + plankH - 2, size, 3);
+      }
+
+      // Poros de aire (cangrejeras) y áridos del concreto
+      for (let i = 0; i < 24000; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const r = Math.random() > 0.92 ? 2.5 : 1.2;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(35,35,35,0.28)' : 'rgba(165,162,155,0.2)';
+        ctx.fillRect(x, y, r, r);
+
+        hCtx.fillStyle = Math.random() > 0.5 ? 'rgb(85,85,85)' : 'rgb(185,185,185)';
+        hCtx.fillRect(x, y, r, r);
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(3, 1);
+      map.encoding = THREE.sRGBEncoding;
+
+      const normalMap = heightCanvasToNormalTexture(heightCanvas, 2.2, 3, 1);
+      return { map, normalMap };
+    }
+
+    // Texturas PBR para Cabillas de Acero Corrugado Oxidado
+    function createRebarPBRTextures() {
+      const size = 256;
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = size;
+      colorCanvas.height = size;
+      const ctx = colorCanvas.getContext('2d');
+
+      const heightCanvas = document.createElement('canvas');
+      heightCanvas.width = size;
+      heightCanvas.height = size;
+      const hCtx = heightCanvas.getContext('2d');
+
+      ctx.fillStyle = '#4A2518';
+      ctx.fillRect(0, 0, size, size);
+      hCtx.fillStyle = 'rgb(110,110,110)';
+      hCtx.fillRect(0, 0, size, size);
+
+      // Estrías helicoidales de cabilla
+      for (let y = 0; y < size; y += 16) {
+        ctx.fillStyle = '#6E3722';
+        ctx.fillRect(0, y, size, 6);
+        hCtx.fillStyle = 'rgb(235,235,235)';
+        hCtx.fillRect(0, y, size, 6);
+      }
+
+      // Manchas de óxido profundo y metal oscuro
+      for (let i = 0; i < 3500; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(130, 55, 25, 0.35)' : 'rgba(28, 22, 20, 0.4)';
+        ctx.fillRect(Math.random() * size, Math.random() * size, 3, 3);
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(1, 6);
+      map.encoding = THREE.sRGBEncoding;
+
+      const normalMap = heightCanvasToNormalTexture(heightCanvas, 3.0, 1, 6);
+      return { map, normalMap };
+    }
+
+    // Textura Normal y Roughness de Plástico HDPE Inyectado para Gaveras de Cerveza
+    function createCratePlasticPBRTextures() {
+      const size = 512;
+      const heightCanvas = document.createElement('canvas');
+      heightCanvas.width = size;
+      heightCanvas.height = size;
+      const hCtx = heightCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = size;
+      roughCanvas.height = size;
+      const rCtx = roughCanvas.getContext('2d');
+
+      hCtx.fillStyle = 'rgb(128,128,128)';
+      hCtx.fillRect(0, 0, size, size);
+
+      rCtx.fillStyle = 'rgb(115,115,115)';
+      rCtx.fillRect(0, 0, size, size);
+
+      // Micro-granulado de molde de inyección + rayones de uso callejero
+      for (let i = 0; i < 14000; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        hCtx.fillStyle = Math.random() > 0.5 ? 'rgb(142,142,142)' : 'rgb(114,114,114)';
+        hCtx.fillRect(x, y, 2, 2);
+      }
+
+      // Rasguños de roce contra concreto
+      for (let s = 0; s < 90; s++) {
+        const x1 = Math.random() * size;
+        const y1 = Math.random() * size;
+        const x2 = x1 + (Math.random() * 70 - 35);
+        const y2 = y1 + (Math.random() * 70 - 35);
+        hCtx.strokeStyle = 'rgb(80,80,80)';
+        hCtx.lineWidth = 1.5;
+        hCtx.beginPath();
+        hCtx.moveTo(x1, y1);
+        hCtx.lineTo(x2, y2);
+        hCtx.stroke();
+
+        rCtx.strokeStyle = 'rgb(210,210,210)'; // Rayón más opaco
+        rCtx.lineWidth = 2;
+        rCtx.beginPath();
+        rCtx.moveTo(x1, y1);
+        rCtx.lineTo(x2, y2);
+        rCtx.stroke();
+      }
+
+      const normalMap = heightCanvasToNormalTexture(heightCanvas, 1.4, 2, 2);
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.wrapS = THREE.RepeatWrapping;
+      roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(2, 2);
+
+      return { normalMap, roughnessMap };
+    }
+
+    // Genera la pintura procedural de cada artista (Albedo + Normal Map de trama de lienzo y empaste)
+    function createArtworkFrontPBR(style, title) {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const heightCanvas = document.createElement('canvas');
+      heightCanvas.width = size;
+      heightCanvas.height = size;
+      const hCtx = heightCanvas.getContext('2d');
+
+      // Base de trama de lienzo tejido (canvas weave)
+      hCtx.fillStyle = 'rgb(120,120,120)';
+      hCtx.fillRect(0, 0, size, size);
+      for (let y = 0; y < size; y += 4) {
+        hCtx.fillStyle = (y % 8 === 0) ? 'rgb(138,138,138)' : 'rgb(108,108,108)';
+        hCtx.fillRect(0, y, size, 2);
+      }
+      for (let x = 0; x < size; x += 4) {
+        hCtx.fillStyle = (x % 8 === 0) ? 'rgba(145,145,145,0.5)' : 'rgba(100,100,100,0.5)';
+        hCtx.fillRect(x, 0, 2, size);
+      }
+
+      if (style === 'sans_barrio') {
+        const sky = ctx.createLinearGradient(0, 0, 0, 440);
+        sky.addColorStop(0, '#1D4ED8');
+        sky.addColorStop(1, '#6EE7F5');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, size, size);
+
+        // El Ávila
+        ctx.fillStyle = '#15803D';
+        ctx.beginPath();
+        ctx.moveTo(0, 420);
+        ctx.lineTo(280, 220);
+        ctx.lineTo(620, 290);
+        ctx.lineTo(size, 190);
+        ctx.lineTo(size, 520);
+        ctx.lineTo(0, 520);
+        ctx.fill();
+
+        const palette = ['#C2410C', '#EA580C', '#FACC15', '#2563EB', '#DC2626', '#F4F4F0', '#0D9488'];
+        for (let row = 0; row < 6; row++) {
+          for (let col = 0; col < 7; col++) {
+            const bx = col * 144 + (row % 2) * 36 - 20;
+            const by = 370 + row * 104;
+            const bw = 128;
+            const bh = 116;
+            ctx.fillStyle = palette[(row * 7 + col * 3) % palette.length];
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.strokeStyle = '#0B0B0B';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(bx, by, bw, bh);
+
+            // Relieve de empaste en cada casa
+            hCtx.fillStyle = 'rgb(195,195,195)';
+            hCtx.fillRect(bx + 4, by + 4, bw - 8, bh - 8);
+
+            ctx.fillStyle = '#0B0B0B';
+            ctx.fillRect(bx + 24, by + 28, 28, 36);
+            ctx.fillRect(bx + 72, by + 28, 28, 36);
+          }
+        }
+      } else if (style === 'sans_rejas') {
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#B45309';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(680, 0);
+        ctx.lineTo(size, size);
+        ctx.lineTo(0, size);
+        ctx.fill();
+
+        ctx.fillStyle = '#D62828';
+        ctx.fillRect(140, 140, 744, 744);
+
+        ctx.strokeStyle = '#0B0B0B';
+        ctx.lineWidth = 20;
+        hCtx.strokeStyle = 'rgb(225,225,225)';
+        hCtx.lineWidth = 22;
+        for (let i = 140; i <= 884; i += 92) {
+          ctx.beginPath(); ctx.moveTo(i, 140); ctx.lineTo(i, 884); ctx.stroke();
+          hCtx.beginPath(); hCtx.moveTo(i, 140); hCtx.lineTo(i, 884); hCtx.stroke();
+        }
+        for (let j = 220; j < 884; j += 164) {
+          ctx.beginPath(); ctx.arc(512, j, 310, 0, Math.PI, false); ctx.stroke();
+          hCtx.beginPath(); hCtx.arc(512, j, 310, 0, Math.PI, false); hCtx.stroke();
+        }
+      } else if (style === 'cuarzo_noche') {
+        ctx.fillStyle = '#090D16';
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.fillStyle = '#EAE5DC';
+        ctx.beginPath();
+        ctx.arc(760, 220, 116, 0, Math.PI * 2);
+        ctx.fill();
+        hCtx.fillStyle = 'rgb(210,210,210)';
+        hCtx.beginPath();
+        hCtx.arc(760, 220, 116, 0, Math.PI * 2);
+        hCtx.fill();
+
+        ctx.fillStyle = '#090D16';
+        ctx.beginPath();
+        ctx.arc(710, 196, 104, 0, Math.PI * 2);
+        ctx.fill();
+
+        const buildings = [
+          { x: 40, w: 190, h: 540, c: '#1E1B4B' },
+          { x: 220, w: 220, h: 660, c: '#31102F' },
+          { x: 430, w: 180, h: 480, c: '#111827' },
+          { x: 600, w: 230, h: 620, c: '#1E293B' },
+          { x: 820, w: 170, h: 520, c: '#27122B' }
+        ];
+        buildings.forEach((b, idx) => {
+          ctx.fillStyle = b.c;
+          ctx.fillRect(b.x, size - b.h, b.w, b.h);
+          for (let wy = size - b.h + 48; wy < 960; wy += 72) {
+            for (let wx = b.x + 32; wx < b.x + b.w - 40; wx += 56) {
+              if ((wx + wy + idx) % 3 === 0) {
+                ctx.fillStyle = (wy % 2 === 0) ? '#6EE7F5' : '#D62828';
+                ctx.fillRect(wx, wy, 24, 32);
+                hCtx.fillStyle = 'rgb(220,220,220)';
+                hCtx.fillRect(wx, wy, 24, 32);
+              }
+            }
+          }
+        });
+      } else if (style === 'cuarzo_punk') {
+        ctx.fillStyle = '#EAE5DC';
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.fillStyle = '#D62828';
+        ctx.beginPath();
+        ctx.arc(512, 512, 370, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0B0B0B';
+        ctx.beginPath();
+        ctx.ellipse(512, 530, 230, 300, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#EAE5DC';
+        ctx.beginPath();
+        ctx.ellipse(512, 520, 190, 256, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0B0B0B';
+        ctx.fillRect(350, 430, 140, 68);
+        ctx.fillRect(534, 430, 140, 68);
+        ctx.fillRect(490, 448, 44, 20);
+
+        ctx.beginPath();
+        ctx.ellipse(512, 650, 76, 84, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#D62828';
+        ctx.fillRect(464, 630, 96, 44);
+      } else if (style === 'invitado_concreto') {
+        ctx.fillStyle = '#27272A';
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#EAE5DC';
+        ctx.fillRect(110, 110, 440, 804);
+        ctx.fillStyle = '#FF5500';
+        ctx.beginPath();
+        ctx.arc(650, 512, 260, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#6EE7F5';
+        ctx.lineWidth = 28;
+        ctx.strokeRect(190, 190, 644, 644);
+      } else {
+        ctx.fillStyle = '#064E3B';
+        ctx.fillRect(0, 0, size, size);
+        for (let i = 0; i < 14; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#10B981' : '#FBBF24';
+          ctx.beginPath();
+          ctx.ellipse(512, 512, 420, 72, (i * Math.PI) / 7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#D62828';
+        ctx.fillRect(332, 332, 360, 360);
+      }
+
+      // Pinceladas gestuales de empaste (impasto) en todo el cuadro
+      for (let b = 0; b < 280; b++) {
+        const bx = Math.random() * size;
+        const by = Math.random() * size;
+        const bw = 18 + Math.random() * 45;
+        const bh = 6 + Math.random() * 14;
+        const ang = (Math.random() - 0.5) * 0.8;
+        hCtx.save();
+        hCtx.translate(bx, by);
+        hCtx.rotate(ang);
+        hCtx.fillStyle = Math.random() > 0.5 ? 'rgba(235,235,235,0.45)' : 'rgba(95,95,95,0.35)';
+        hCtx.fillRect(-bw / 2, -bh / 2, bw, bh);
+        hCtx.restore();
+      }
+
+      // Firma del artista en la esquina inferior derecha
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = 'bold 34px monospace';
+      ctx.fillText('PLATABANDA // 25', 620, 975);
+
+      const map = new THREE.CanvasTexture(canvas);
+      map.encoding = THREE.sRGBEncoding;
+      const normalMap = heightCanvasToNormalTexture(heightCanvas, 1.8, 1, 1);
+
+      return { map, normalMap };
+    }
+
+    // Genera el reverso físico con bastidor de madera de pino real, grapas metálicas y Certificado F&V AI Group
+    function createArtworkBackPBR(lot) {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const heightCanvas = document.createElement('canvas');
+      heightCanvas.width = size;
+      heightCanvas.height = size;
+      const hCtx = heightCanvas.getContext('2d');
+
+      // Tela cruda de algodón por detrás (hundida respecto al bastidor)
+      ctx.fillStyle = '#D6CBB8';
+      ctx.fillRect(0, 0, size, size);
+      hCtx.fillStyle = 'rgb(85,85,85)';
+      hCtx.fillRect(0, 0, size, size);
+
+      // Bastidor de madera de pino perimetral y cruceta central (elevado en relieve)
+      ctx.fillStyle = '#9C6F44';
+      hCtx.fillStyle = 'rgb(215,215,215)';
+
+      const bars = [
+        [0, 0, size, 84],
+        [0, size - 84, size, 84],
+        [0, 0, 84, size],
+        [size - 84, 0, 84, size],
+        [480, 84, 64, size - 168],
+        [84, 480, size - 168, 64]
+      ];
+      bars.forEach(([x, y, w, h]) => {
+        ctx.fillRect(x, y, w, h);
+        hCtx.fillRect(x, y, w, h);
+
+        // Vetas de madera de pino
+        ctx.strokeStyle = 'rgba(65, 40, 18, 0.22)';
+        ctx.lineWidth = 2;
+        for (let g = 0; g < 14; g++) {
+          ctx.beginPath();
+          if (w > h) {
+            ctx.moveTo(x, y + (h / 14) * g);
+            ctx.lineTo(x + w, y + (h / 14) * g + 4);
+          } else {
+            ctx.moveTo(x + (w / 14) * g, y);
+            ctx.lineTo(x + (w / 14) * g + 4, y + h);
+          }
+          ctx.stroke();
+        }
+      });
+
+      // Grapas metálicas alrededor del bastidor
+      ctx.fillStyle = '#CBD5E1';
+      hCtx.fillStyle = 'rgb(255,255,255)';
+      for (let st = 100; st < size - 100; st += 64) {
+        ctx.fillRect(st, 22, 16, 5);
+        ctx.fillRect(st, size - 27, 16, 5);
+        ctx.fillRect(22, st, 5, 16);
+        ctx.fillRect(size - 27, st, 5, 16);
+
+        hCtx.fillRect(st, 22, 16, 5);
+        hCtx.fillRect(st, size - 27, 16, 5);
+      }
+
+      // Etiqueta oficial de Certificado de Autenticidad pegada en el reverso
+      ctx.fillStyle = '#EAE5DC';
+      ctx.fillRect(190, 220, 644, 584);
+      ctx.strokeStyle = '#0B0B0B';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(190, 220, 644, 584);
+
+      hCtx.fillStyle = 'rgb(130,130,130)';
+      hCtx.fillRect(190, 220, 644, 584);
+
+      ctx.fillStyle = '#0B0B0B';
+      ctx.font = 'bold 42px monospace';
+      ctx.fillText('CERTIFICADO AUTENTICIDAD', 224, 296);
+
+      ctx.fillStyle = '#D62828';
+      ctx.fillRect(224, 320, 576, 8);
+
+      ctx.fillStyle = '#0B0B0B';
+      ctx.font = 'bold 34px monospace';
+      ctx.fillText(`${lot.id} • ${lot.artist}`, 224, 390);
+      ctx.font = '28px monospace';
+      ctx.fillText('OBRA ORIGINAL VERIFICADA', 224, 450);
+      ctx.fillText('CUSTODIA: F&V AI GROUP', 224, 500);
+      ctx.fillText('ARQ: R. FREITES MEDEROS', 224, 550);
+      ctx.fillText('10% IMPACTO LA GUAIRA', 224, 600);
+
+      // Sello circular estampado
+      ctx.strokeStyle = '#D62828';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(670, 680, 84, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#D62828';
+      ctx.font = 'bold 26px monospace';
+      ctx.fillText('F&V AI', 624, 676);
+      ctx.fillText('SEALED', 620, 708);
+
+      const map = new THREE.CanvasTexture(canvas);
+      map.encoding = THREE.sRGBEncoding;
+      const normalMap = heightCanvasToNormalTexture(heightCanvas, 2.5, 1, 1);
+      return { map, normalMap };
+    }
+
+    // Genera tipografía gigante de pared / afiche zine para cada piso
+    function createWallBannerTexture(mainText, subText, accentColor = '#EAE5DC', bgAlpha = 0) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 320;
+      const ctx = canvas.getContext('2d');
+
+      if (bgAlpha > 0) {
+        ctx.fillStyle = `rgba(11, 11, 11, ${bgAlpha})`;
+        ctx.fillRect(20, 20, 984, 280);
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(20, 20, 984, 280);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = accentColor;
+      ctx.font = 'bold 148px Impact, Anton, sans-serif';
+      ctx.fillText(mainText, 512, 175);
+
+      ctx.fillStyle = '#6EE7F5';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText(subText, 512, 235);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    // Genera afiches subterráneos estilo Xerox / Post-punk para pegar en los ladrillos
+    function createZineFlyerTexture(headline, bandLine, primaryColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 360;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#EAE5DC';
+      ctx.fillRect(0, 0, 256, 360);
+
+      ctx.fillStyle = primaryColor;
+      ctx.fillRect(14, 14, 228, 120);
+
+      ctx.fillStyle = '#0B0B0B';
+      ctx.font = 'bold 34px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(headline, 128, 72);
+
+      ctx.fillStyle = '#EAE5DC';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText('CARACAS • VALENCIA • MARACAY', 128, 115);
+
+      // Gráfico halftone abstracto
+      ctx.fillStyle = '#0B0B0B';
+      for (let y = 155; y < 285; y += 12) {
+        for (let x = 24; x < 232; x += 12) {
+          const r = ((x + y) % 24 === 0) ? 4.5 : 2;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.fillStyle = '#0B0B0B';
+      ctx.fillRect(14, 298, 228, 46);
+      ctx.fillStyle = '#6EE7F5';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(bandLine, 128, 326);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. INICIALIZACIÓN DE ESCENA 3D THREE.JS (RENDERIZADO PBR FOTORREALISTA)
+    // =========================================================================
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0B0B0B);
+    scene.fog = new THREE.FogExp2(0x0B0B0B, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, FLOOR_Y[0], 10.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    // Iluminación de entorno PBR realista mediante PMREMGenerator + RoomEnvironment
+    if (typeof THREE.RoomEnvironment !== 'undefined') {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+      const roomEnv = new THREE.RoomEnvironment();
+      scene.environment = pmremGenerator.fromScene(roomEnv, 0.04).texture;
+      roomEnv.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      });
+      pmremGenerator.dispose();
+    }
+
+    // Luces principales de escena (conmutables entre Noche de Subasta y Tarde Caraqueña)
+    let isDayMood = false;
+    const ambientLight = new THREE.AmbientLight(0xFFE8D6, 0.35);
+    scene.add(ambientLight);
+
+    // Luz direccional de sol / reflector de galería que barre el relieve PBR con el cursor
+    const cursorSpot = new THREE.SpotLight(0xFFF3E0, 2.2, 38, Math.PI / 4, 0.42, 1.1);
+    cursorSpot.position.set(0, FLOOR_Y[0] + 3, 9);
+    cursorSpot.castShadow = true;
+    cursorSpot.shadow.mapSize.width = 1024;
+    cursorSpot.shadow.mapSize.height = 1024;
+    scene.add(cursorSpot);
+    scene.add(cursorSpot.target);
+
+    // Luces ambientales por piso para dar atmósfera distinta a cada artista
+    const sansLight = new THREE.PointLight(0xFF8C42, 1.35, 17);
+    sansLight.position.set(0, 7.5, 4.5);
+    scene.add(sansLight);
+
+    const cuarzoCyanLight = new THREE.PointLight(0x6EE7F5, 1.45, 16);
+    cuarzoCyanLight.position.set(-4, -2.2, 4.5);
+    scene.add(cuarzoCyanLight);
+
+    const cuarzoRedLight = new THREE.PointLight(0xD62828, 1.35, 16);
+    cuarzoRedLight.position.set(4, -2.2, 4.5);
+    scene.add(cuarzoRedLight);
+
+    const groundLight = new THREE.PointLight(0x6EE7F5, 1.25, 17);
+    groundLight.position.set(0, -20.5, 5);
+    scene.add(groundLight);
+
+    function toggleLightingMood() {
+      isDayMood = !isDayMood;
+      const icon = document.getElementById('lighting-icon');
+      const label = document.getElementById('lighting-label');
+
+      if (isDayMood) {
+        // Tarde Caraqueña (Luz solar cálida y cielo abierto en la platabanda)
+        scene.background = new THREE.Color(0x1E293B);
+        scene.fog = new THREE.FogExp2(0x1E293B, 0.012);
+        ambientLight.color.setHex(0xFFF5E4);
+        ambientLight.intensity = 0.85;
+        cursorSpot.color.setHex(0xFFD59E);
+        cursorSpot.intensity = 2.6;
+        renderer.toneMappingExposure = 1.18;
+        icon.textContent = '☀';
+        label.textContent = 'TARDE';
+        showTicketToast('ILUMINACIÓN: TARDE CARAQUEÑA', 'Luz solar natural sobre bloque rojo y cabillas.');
+      } else {
+        // Noche de Subasta (Dramática con reflectores puntuales)
+        scene.background = new THREE.Color(0x0B0B0B);
+        scene.fog = new THREE.FogExp2(0x0B0B0B, 0.018);
+        ambientLight.color.setHex(0xFFE8D6);
+        ambientLight.intensity = 0.35;
+        cursorSpot.color.setHex(0xFFF3E0);
+        cursorSpot.intensity = 2.2;
+        renderer.toneMappingExposure = 1.08;
+        icon.textContent = '☾';
+        label.textContent = 'NOCHE';
+        showTicketToast('ILUMINACIÓN: NOCHE DE SUBASTA', 'Reflectores puntuales sobre cada gavera.');
+      }
+    }
+
+    // Materiales arquitectónicos PBR con mapas normales tangenciales reales
+    const brickPBR = createBrickPBRTextures();
+    const brickMaterial = new THREE.MeshStandardMaterial({
+      map: brickPBR.map,
+      normalMap: brickPBR.normalMap,
+      normalScale: new THREE.Vector2(1.45, 1.45),
+      roughnessMap: brickPBR.roughnessMap,
+      roughness: 0.92,
+      metalness: 0.04,
+      envMapIntensity: 0.45
+    });
+
+    const concretePBR = createConcretePBRTextures();
+    const concreteMaterial = new THREE.MeshStandardMaterial({
+      map: concretePBR.map,
+      normalMap: concretePBR.normalMap,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      roughness: 0.9,
+      metalness: 0.06,
+      envMapIntensity: 0.4
+    });
+
+    const rebarPBR = createRebarPBRTextures();
+    const rebarMaterial = new THREE.MeshStandardMaterial({
+      map: rebarPBR.map,
+      normalMap: rebarPBR.normalMap,
+      normalScale: new THREE.Vector2(1.6, 1.6),
+      roughness: 0.52,
+      metalness: 0.85,
+      envMapIntensity: 1.1
+    });
+
+    const cratePlasticPBR = createCratePlasticPBRTextures();
+
+    // =========================================================================
+    // 4. CONSTRUCCIÓN DE LA ARQUITECTURA VERTICAL (PLATABANDA -> PLANTA BAJA)
+    // =========================================================================
+    const buildingGroup = new THREE.Group();
+    scene.add(buildingGroup);
+
+    // Muro continuo de bloque rojo sin frisar (desde y = 14.5 hasta y = -27)
+    const mainWallGeo = new THREE.BoxGeometry(24, 42, 1.2);
+    const mainWall = new THREE.Mesh(mainWallGeo, brickMaterial);
+    mainWall.position.set(0, -6.5, -0.4);
+    mainWall.receiveShadow = true;
+    buildingGroup.add(mainWall);
+
+    // Paredes laterales en perspectiva para dar sensación de callejón/patio cerrado
+    const sideWallGeo = new THREE.BoxGeometry(1.2, 44, 12);
+    const leftWall = new THREE.Mesh(sideWallGeo, brickMaterial);
+    leftWall.position.set(-8.5, -6.0, 4.0);
+    buildingGroup.add(leftWall);
+
+    const rightWall = new THREE.Mesh(sideWallGeo, brickMaterial);
+    rightWall.position.set(8.5, -6.0, 4.0);
+    buildingGroup.add(rightWall);
+
+    // Losas horizontales de concreto (Platabanda y entrepisos) + Columnas estructurales
+    const slabHeights = [14.2, 10.6, 1.2, -8.3, -17.8, -26.5];
+    slabHeights.forEach((sy, idx) => {
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(18.5, 0.65, 4.2), concreteMaterial);
+      slab.position.set(0, sy, 1.2);
+      slab.castShadow = true;
+      slab.receiveShadow = true;
+      buildingGroup.add(slab);
+
+      // Pretil de bloque rojo en la platabanda (nivel superior)
+      if (idx === 0) {
+        const parapet = new THREE.Mesh(new THREE.BoxGeometry(17.5, 1.35, 0.55), brickMaterial);
+        parapet.position.set(0, sy + 0.95, 2.6);
+        buildingGroup.add(parapet);
+      }
+    });
+
+    // Columnas verticales de concreto con cabillas expuestas arriba
+    [-6.2, 0, 6.2].forEach((cx, i) => {
+      const colH = i === 1 ? 39.5 : 41.5;
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.75, colH, 1.4), concreteMaterial);
+      col.position.set(cx, -6.2, 0.5);
+      col.castShadow = true;
+      col.receiveShadow = true;
+      buildingGroup.add(col);
+
+      // Cabillas de acero dobladas sobresaliendo en la Platabanda ("cabillas al aire")
+      const topY = -6.2 + colH / 2;
+      for (let r = 0; r < 4; r++) {
+        const rebar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.9, 8), rebarMaterial);
+        rebar.position.set(cx + (r - 1.5) * 0.14, topY + 0.85, 0.5 + (r % 2 === 0 ? 0.15 : -0.15));
+        rebar.rotation.z = (r - 1.5) * 0.12;
+        rebar.rotation.x = (r % 2 === 0 ? 0.08 : -0.08);
+        buildingGroup.add(rebar);
+      }
+    });
+
+    // Tanque de agua azul clásico en la azotea (Platabanda)
+    const tankGroup = new THREE.Group();
+    const tankBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.15, 1.05, 1.85, 20),
+      new THREE.MeshStandardMaterial({ color: 0x0284C7, roughness: 0.45 })
+    );
+    tankBody.position.y = 0.92;
+    const tankLid = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.85, 1.15, 0.35, 20),
+      new THREE.MeshStandardMaterial({ color: 0x0369A1, roughness: 0.45 })
+    );
+    tankLid.position.y = 1.98;
+    tankGroup.add(tankBody, tankLid);
+    tankGroup.position.set(-4.6, 14.5, -0.2);
+    buildingGroup.add(tankGroup);
+
+    // Tipografía gigante en 3D en la Platabanda (detrás de El Zamuro)
+    const rooftopBanner = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.5, 3.6),
+      new THREE.MeshBasicMaterial({
+        map: createWallBannerTexture('PLATABANDA', 'DROP #01 • ARTE EMERGENTE EN SUBASTA', '#EAE5DC', 0.72),
+        transparent: true
+      })
+    );
+    rooftopBanner.position.set(0, 17.3, -0.5);
+    buildingGroup.add(rooftopBanner);
+
+    // Tipografía y Afiches Zine por piso (Sans, Cuarzo, Invitados)
+    const floorBanners = [
+      { y: 8.9, title: 'SANS', sub: 'PISO 03 • COLECCIÓN FUNDADOR', color: '#FF5500' },
+      { y: -0.6, title: 'CUARZO', sub: 'PISO 02 • NOCHE & POST-PUNK', color: '#6EE7F5' },
+      { y: -10.1, title: 'INVITADOS', sub: 'PISO 01 • ESCENA VALENCIA & MARACAY', color: '#EAE5DC' }
+    ];
+    floorBanners.forEach(fb => {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(8.2, 2.4),
+        new THREE.MeshBasicMaterial({
+          map: createWallBannerTexture(fb.title, fb.sub, fb.color, 0.55),
+          transparent: true
+        })
+      );
+      mesh.position.set(0, fb.y, 0.28);
+      buildingGroup.add(mesh);
+    });
+
+    // Afiches callejeros estilo Xerox pegados en los ladrillos
+    const flyers = [
+      { x: -5.2, y: 7.4, rot: 0.06, tex: createZineFlyerTexture('SONIDOS DE CULTO', 'CARACAS • VALENCIA', '#D62828') },
+      { x: 5.2, y: 7.1, rot: -0.05, tex: createZineFlyerTexture('LICUADORA ALT.', 'NUEVO CIRCO VOL.17', '#FF5500') },
+      { x: -5.2, y: -2.1, rot: -0.07, tex: createZineFlyerTexture('EL GRITO VOL.02', 'POST-PUNK / WAVE', '#D62828') },
+      { x: 5.2, y: -2.4, rot: 0.05, tex: createZineFlyerTexture('MISU FEST 26', 'MARACAY UNDERGROUND', '#1E293B') },
+    ];
+    flyers.forEach(f => {
+      const flyerMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.35, 1.9),
+        new THREE.MeshStandardMaterial({ map: f.tex, roughness: 0.85 })
+      );
+      flyerMesh.position.set(f.x, f.y, 0.25);
+      flyerMesh.rotation.z = f.rot;
+      buildingGroup.add(flyerMesh);
+    });
+
+    // Planta Baja: Santamaría metálica (portón enrollable) y Mural Impacto La Guaira
+    const shutterMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.55,
+      metalness: 0.72,
+      normalMap: concretePBR.normalMap,
+      normalScale: new THREE.Vector2(0.8, 0.8)
+    });
+    const shutter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 5.2, 0.3), shutterMat);
+    shutter.position.set(-3.4, -23.6, 0.35);
+    buildingGroup.add(shutter);
+
+    const guairaMural = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.6, 3.8),
+      new THREE.MeshBasicMaterial({
+        map: createWallBannerTexture('10% LA GUAIRA', 'TALLERES & MATERIALES EN MACUTO Y MAIQUETÍA', '#6EE7F5', 0.85),
+        transparent: true
+      })
+    );
+    guairaMural.position.set(2.3, -22.2, 0.35);
+    buildingGroup.add(guairaMural);
+
+    // =========================================================================
+    // 5. EL ZAMURO EN 3D (MASCOTA OFICIAL QUE REACCIONA A LAS PUJAS)
+    // =========================================================================
+    const zamuroGroup = new THREE.Group();
+    const featherMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.55, metalness: 0.2 });
+    const beakMat = new THREE.MeshStandardMaterial({ color: 0xD4D4D8, roughness: 0.4 });
+    const headSkinMat = new THREE.MeshStandardMaterial({ color: 0x27272A, roughness: 0.8 });
+
+    // Torso estilizado estilo grabado / low-poly
+    const bodyMesh = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.35, 7), featherMat);
+    bodyMesh.rotation.x = 0.35;
+    bodyMesh.position.y = 0.65;
+    zamuroGroup.add(bodyMesh);
+
+    // Alas plegadas con relieve
+    const wingGeo = new THREE.BoxGeometry(0.18, 1.15, 0.65);
+    const leftWing = new THREE.Mesh(wingGeo, featherMat);
+    leftWing.position.set(-0.42, 0.68, -0.05);
+    leftWing.rotation.z = 0.18;
+    const rightWing = new THREE.Mesh(wingGeo, featherMat);
+    rightWing.position.set(0.42, 0.68, -0.05);
+    rightWing.rotation.z = -0.18;
+    zamuroGroup.add(leftWing, rightWing);
+
+    // Cuello y cabeza característica del Zamuro
+    const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.42, 7), headSkinMat);
+    neckMesh.position.set(0, 1.32, 0.18);
+    neckMesh.rotation.x = 0.35;
+    const headMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), headSkinMat);
+    headMesh.position.set(0, 1.54, 0.32);
+    const beakMesh = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 5), beakMat);
+    beakMesh.rotation.x = Math.PI / 2 + 0.25;
+    beakMesh.position.set(0, 1.50, 0.56);
+    zamuroGroup.add(neckMesh, headMesh, beakMesh);
+
+    // Posición inicial en el pretil de la Platabanda
+    const zamuroTargetPos = new THREE.Vector3(2.2, 15.85, 2.6);
+    zamuroGroup.position.copy(zamuroTargetPos);
+    scene.add(zamuroGroup);
+
+    // =========================================================================
+    // 6. GAVERAS DE CERVEZA 3D + LIENZOS EXTRAÍBLES ROTABLES 360°
+    // =========================================================================
+    const crateMeshes = [];
+    const clickableObjects = [];
+
+    function build3DBeerCrate(lot) {
+      const root = new THREE.Group();
+      root.position.set(lot.position.x, lot.position.y, lot.position.z);
+
+      // Material HDPE realista con micro-relieve, rayones y clearcoat satinado de plástico inyectado
+      const plasticMat = new THREE.MeshPhysicalMaterial({
+        color: lot.crateColor,
+        normalMap: cratePlasticPBR.normalMap,
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        roughnessMap: cratePlasticPBR.roughnessMap,
+        roughness: 0.42,
+        metalness: 0.04,
+        clearcoat: 0.35,
+        clearcoatRoughness: 0.38,
+        envMapIntensity: 0.9
+      });
+
+      // Pedestal de bloques de concreto debajo de la gavera
+      const blockBase = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.55, 1.2), concreteMaterial);
+      blockBase.position.set(0, -1.35, -0.1);
+      blockBase.receiveShadow = true;
+      root.add(blockBase);
+
+      // Grupo de la gavera física (rejilla abierta en 3D)
+      const crate = new THREE.Group();
+      const cw = 2.15;
+      const ch = 1.95;
+      const cd = 0.95;
+
+      // Base y borde superior de la gavera
+      const bottomTray = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.14, cd), plasticMat);
+      bottomTray.position.y = -ch / 2;
+      const topRimFront = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.16, 0.1), plasticMat);
+      topRimFront.position.set(0, ch / 2, cd / 2 - 0.05);
+      const topRimBack = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.16, 0.1), plasticMat);
+      topRimBack.position.set(0, ch / 2, -cd / 2 + 0.05);
+      crate.add(bottomTray, topRimFront, topRimBack);
+
+      // 4 pilares esquineros
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, ch, 0.16), plasticMat);
+        pillar.position.set(sx * (cw / 2 - 0.08), 0, sz * (cd / 2 - 0.08));
+        pillar.castShadow = true;
+        crate.add(pillar);
+      });
+
+      // Listones horizontales de rejilla (permiten ver el bastidor de la obra adentro)
+      [-0.45, 0.0, 0.45].forEach(ry => {
+        const frontSlat = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.1, 0.07), plasticMat);
+        frontSlat.position.set(0, ry, cd / 2 - 0.04);
+        const sideSlatL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, cd), plasticMat);
+        sideSlatL.position.set(-cw / 2 + 0.04, ry, 0);
+        const sideSlatR = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, cd), plasticMat);
+        sideSlatR.position.set(cw / 2 - 0.04, ry, 0);
+        crate.add(frontSlat, sideSlatL, sideSlatR);
+      });
+
+      root.add(crate);
+
+      // Grupo de la Obra (Lienzo con frente pintado con relieve impasto, canto de madera y reverso con Certificado)
+      const artGroup = new THREE.Group();
+      const frontPBR = createArtworkFrontPBR(lot.artStyle, lot.title);
+      const backPBR = createArtworkBackPBR(lot);
+
+      const woodEdgeMat = new THREE.MeshStandardMaterial({
+        color: 0x9C6F44,
+        normalMap: concretePBR.normalMap,
+        normalScale: new THREE.Vector2(0.4, 0.4),
+        roughness: 0.72
+      });
+      const frontMat = new THREE.MeshPhysicalMaterial({
+        map: frontPBR.map,
+        normalMap: frontPBR.normalMap,
+        normalScale: new THREE.Vector2(0.85, 0.85),
+        roughness: 0.38,
+        clearcoat: 0.25, // Barniz satinado de galería
+        clearcoatRoughness: 0.32,
+        envMapIntensity: 0.75
+      });
+      const backMat = new THREE.MeshStandardMaterial({
+        map: backPBR.map,
+        normalMap: backPBR.normalMap,
+        normalScale: new THREE.Vector2(1.1, 1.1),
+        roughness: 0.75
+      });
+
+      const canvasMaterials = [
+        woodEdgeMat, // right
+        woodEdgeMat, // left
+        woodEdgeMat, // top
+        woodEdgeMat, // bottom
+        frontMat,    // front (+Z)
+        backMat      // back (-Z)
+      ];
+
+      const paintingMesh = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.78, 0.11), canvasMaterials);
+      paintingMesh.castShadow = true;
+      artGroup.add(paintingMesh);
+
+      // Posición inicial encajada dentro de la gavera
+      artGroup.position.set(0, 0.08, 0.05);
+      artGroup.rotation.x = -0.06; // Levemente recostada dentro de la caja
+      root.add(artGroup);
+
+      // Hitbox invisible amplio para facilitar clic/tap en móvil y desktop
+      const hitBox = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 2.3, 1.4),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.userData = { lotIndex: LOTS_DATA.indexOf(lot) };
+      clickableObjects.push(hitBox);
+      root.add(hitBox);
+
+      scene.add(root);
+
+      return {
+        lot,
+        root,
+        crate,
+        artGroup,
+        paintingMesh,
+        basePos: new THREE.Vector3(lot.position.x, lot.position.y, lot.position.z),
+        extracted: false,
+        targetRotY: 0
+      };
+    }
+
+    LOTS_DATA.forEach(lot => {
+      crateMeshes.push(build3DBeerCrate(lot));
+    });
+
+    // =========================================================================
+    // 7. ETIQUETAS HTML FLOTANTES ANCLADAS A LAS GAVERAS 3D
+    // =========================================================================
+    const annotationsLayer = document.getElementById('annotations-layer');
+    const annotationElements = [];
+
+    LOTS_DATA.forEach((lot, idx) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'ticket-card pointer-events-auto absolute -translate-x-1/2 rounded-xl px-3 py-2 text-left w-[205px] sm:w-[235px] focus:outline-none';
+      card.onclick = () => openLotInspection(idx);
+
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-1 border-b border-dashed border-papel/30 pb-1 mb-1">
+          <span class="font-mono text-[10px] font-bold text-cian">${lot.id} • ${lot.artist}</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-carmesi live-dot"></span>
+        </div>
+        <div class="font-display text-sm sm:text-base tracking-wide text-papel truncate">${lot.title}</div>
+        <div class="flex items-center justify-between mt-1.5">
+          <div>
+            <span class="block font-mono text-[9px] text-papel/60 uppercase">PUJA ACTUAL</span>
+            <span id="ticket-bid-${idx}" class="font-mono text-xs sm:text-sm font-bold text-papel">$${lot.currentBid.toLocaleString()} USD</span>
+          </div>
+          <span class="px-2 py-1 rounded bg-carmesi text-papel font-mono text-[9px] font-bold uppercase tracking-wider">
+            360° / PUJAR
+          </span>
+        </div>
+      `;
+      annotationsLayer.appendChild(card);
+      annotationElements.push({ el: card, lotIdx: idx });
+    });
+
+    // =========================================================================
+    // 8. CONTROL DE SCROLL VERTICAL, ASCENSOR Y ROTACIÓN 360° DE OBRA
+    // =========================================================================
+    let targetCameraY = FLOOR_Y[0];
+    let currentCameraY = FLOOR_Y[0];
+    let targetCameraX = 0;
+    let currentCameraX = 0;
+    let targetCameraZ = 10.5;
+    let currentCameraZ = 10.5;
+
+    let mouseNormX = 0;
+    let mouseNormY = 0;
+    let activeLotIndex = null;
+    let isDraggingArt = false;
+    let prevPointerX = 0;
+    let autoSpin = false;
+
+    const minY = FLOOR_Y[4];
+    const maxY = FLOOR_Y[0];
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function travelToFloor(floorIdx) {
+      if (activeLotIndex !== null) {
+        closeInspectionDrawer();
+      }
+      targetCameraY = FLOOR_Y[floorIdx];
+      targetCameraX = 0;
+      targetCameraZ = 10.5;
+    }
+
+    // Rueda del ratón para bajar o subir por los pisos del rancho
+    window.addEventListener('wheel', (e) => {
+      if (activeLotIndex !== null) return;
+      targetCameraY = clamp(targetCameraY - e.deltaY * 0.012, minY, maxY);
+    }, { passive: true });
+
+    // Seguimiento del cursor para iluminación y paralaje
+    window.addEventListener('mousemove', (e) => {
+      mouseNormX = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseNormY = -(e.clientY / window.innerHeight) * 2 + 1;
+
+      if (isDraggingArt && activeLotIndex !== null) {
+        const deltaX = e.clientX - prevPointerX;
+        crateMeshes[activeLotIndex].targetRotY += deltaX * 0.012;
+        prevPointerX = e.clientX;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDraggingArt = false;
+    });
+
+    // Soporte táctil para scroll en móvil y rotación 360° de la obra
+    let touchStartY = 0;
+    let touchStartX = 0;
+    container.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        touchStartY = e.touches[0].clientY;
+        touchStartX = e.touches[0].clientX;
+        prevPointerX = e.touches[0].clientX;
+        if (activeLotIndex !== null) {
+          isDraggingArt = true;
+        }
+      }
+    }, { passive: true });
+
+    container.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1) {
+        const cy = e.touches[0].clientY;
+        const cx = e.touches[0].clientX;
+        if (activeLotIndex !== null && isDraggingArt) {
+          const dx = cx - prevPointerX;
+          crateMeshes[activeLotIndex].targetRotY += dx * 0.015;
+          prevPointerX = cx;
+        } else if (activeLotIndex === null) {
+          const dy = touchStartY - cy;
+          targetCameraY = clamp(targetCameraY - dy * 0.025, minY, maxY);
+          touchStartY = cy;
+        }
+      }
+    }, { passive: true });
+
+    container.addEventListener('touchend', () => {
+      isDraggingArt = false;
+    });
+
+    // Raycaster para hacer clic directamente sobre cualquier gavera 3D
+    const raycaster = new THREE.Raycaster();
+    const pointerVec = new THREE.Vector2();
+
+    container.addEventListener('mousedown', (e) => {
+      if (activeLotIndex !== null) {
+        isDraggingArt = true;
+        prevPointerX = e.clientX;
+        return;
+      }
+
+      pointerVec.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerVec.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerVec, camera);
+
+      const hits = raycaster.intersectObjects(clickableObjects);
+      if (hits.length > 0) {
+        const idx = hits[0].object.userData.lotIndex;
+        openLotInspection(idx);
+      }
+    });
+
+    // =========================================================================
+    // 9. LÓGICA DE INSPECCIÓN 360°, PUJAS EN VIVO Y CONCIERGE VIP
+    // =========================================================================
+    function openLotInspection(idx) {
+      activeLotIndex = idx;
+      autoSpin = false;
+      document.getElementById('autospin-btn').classList.remove('border-cian', 'text-cian');
+
+      const item = crateMeshes[idx];
+      const lot = item.lot;
+
+      // Extraer la obra de la gavera 3D y acercar cámara
+      crateMeshes.forEach((cm, i) => {
+        cm.extracted = (i === idx);
+        cm.targetRotY = 0;
+      });
+
+      targetCameraY = lot.position.y + 0.35;
+      targetCameraX = lot.position.x + 1.05; // Desplaza levemente para dejar espacio al cajón derecho
+      targetCameraZ = 5.4;
+
+      // Rellenar datos del cajón lateral
+      document.getElementById('drawer-lot-badge').textContent = lot.id;
+      document.getElementById('drawer-artist').textContent = `${lot.artist} • ${lot.role}`;
+      document.getElementById('drawer-title').textContent = lot.title;
+      document.getElementById('drawer-specs').textContent = lot.specs;
+      document.getElementById('drawer-desc').textContent = lot.desc;
+
+      updateDrawerBidUI(idx);
+      document.getElementById('inspection-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeInspectionDrawer() {
+      if (activeLotIndex !== null) {
+        crateMeshes[activeLotIndex].extracted = false;
+        crateMeshes[activeLotIndex].targetRotY = 0;
+      }
+      activeLotIndex = null;
+      autoSpin = false;
+      targetCameraX = 0;
+      targetCameraZ = 10.5;
+      document.getElementById('inspection-drawer').classList.add('translate-x-full');
+    }
+
+    function setArtworkRotation(rad) {
+      if (activeLotIndex === null) return;
+      autoSpin = false;
+      crateMeshes[activeLotIndex].targetRotY = rad;
+    }
+
+    function toggleAutoSpin() {
+      autoSpin = !autoSpin;
+      const btn = document.getElementById('autospin-btn');
+      if (autoSpin) {
+        btn.classList.add('border-cian', 'text-cian');
+      } else {
+        btn.classList.remove('border-cian', 'text-cian');
+      }
+    }
+
+    function updateDrawerBidUI(idx) {
+      const lot = LOTS_DATA[idx];
+      const guairaPart = Math.round(lot.currentBid * 0.1);
+
+      document.getElementById('drawer-current-bid').textContent = `$${lot.currentBid.toLocaleString()} USD`;
+      document.getElementById('drawer-guaira-cut').textContent = `10% LA GUAIRA: $${guairaPart.toLocaleString()}`;
+      document.getElementById('custom-bid-input').value = lot.currentBid + 50;
+
+      // Actualizar ticket flotante 3D
+      const ticketBidEl = document.getElementById(`ticket-bid-${idx}`);
+      if (ticketBidEl) {
+        ticketBidEl.textContent = `$${lot.currentBid.toLocaleString()} USD`;
+      }
+
+      // Historial anonimizado
+      const histContainer = document.getElementById('drawer-bid-history');
+      histContainer.innerHTML = lot.history.map((h, i) => `
+        <div class="flex items-center justify-between py-1 ${i === 0 ? 'text-cian font-bold' : 'text-papel/75'} border-b border-papel/10 last:border-0">
+          <span>${h.bidder}</span>
+          <span>$${h.amount.toLocaleString()} USD <span class="text-[9px] opacity-65 ml-1">(${h.time})</span></span>
+        </div>
+      `).join('');
+
+      recalculateTotalGuairaFund();
+    }
+
+    function recalculateTotalGuairaFund() {
+      const totalBids = LOTS_DATA.reduce((acc, l) => acc + l.currentBid, 0);
+      const guairaTotal = Math.round(totalBids * 0.1);
+      document.getElementById('nav-guaira-total').textContent = `$${guairaTotal.toLocaleString()}`;
+    }
+
+    function placeQuickBid(increment) {
+      if (activeLotIndex === null) return;
+      const lot = LOTS_DATA[activeLotIndex];
+      registerNewBid(activeLotIndex, lot.currentBid + increment);
+    }
+
+    function placeCustomBid() {
+      if (activeLotIndex === null) return;
+      const lot = LOTS_DATA[activeLotIndex];
+      const val = parseInt(document.getElementById('custom-bid-input').value, 10);
+      if (isNaN(val) || val <= lot.currentBid) {
+        showTicketToast(
+          `OFERTA DEBE SUPERAR $${lot.currentBid.toLocaleString()} USD`,
+          'Incremento mínimo requerido: +$10 USD.'
+        );
+        return;
+      }
+      registerNewBid(activeLotIndex, val);
+    }
+
+    function registerNewBid(idx, newAmount) {
+      const lot = LOTS_DATA[idx];
+      lot.currentBid = newAmount;
+      lot.history.unshift({
+        bidder: 'POSTOR #19 (TÚ)',
+        amount: newAmount,
+        time: 'AHORA MISMO'
+      });
+
+      updateDrawerBidUI(idx);
+
+      // El Zamuro vuela en 3D hacia arriba de la gavera donde se acaba de pujar
+      zamuroTargetPos.set(lot.position.x, lot.position.y + 1.45, lot.position.z + 0.25);
+
+      showTicketToast(
+        `PUJA LÍDER: $${newAmount.toLocaleString()} USD EN ${lot.id}`,
+        `10% ($${Math.round(newAmount * 0.1)} USD) sumado al fondo La Guaira.`
+      );
+    }
+
+    function openVipModal() {
+      const modal = document.getElementById('vip-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeVipModal() {
+      const modal = document.getElementById('vip-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function triggerConciergeToast() {
+      closeVipModal();
+      showTicketToast(
+        'SOLICITUD VIP ASIGNADA • ASESOR EN LÍNEA',
+        'Un especialista de Platabanda / F&V AI Group te contactará en privado.'
+      );
+    }
+
+    let toastTimeout = null;
+    function showTicketToast(msg, sub) {
+      const toast = document.getElementById('ticket-toast');
+      document.getElementById('toast-code').textContent = `#TX-${Math.floor(1000 + Math.random() * 9000)}`;
+      document.getElementById('toast-message').textContent = msg;
+      document.getElementById('toast-sub').textContent = sub;
+
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 4200);
+    }
+
+    // =========================================================================
+    // 10. SINTETIZADOR DE AMBIENTE SONORO (WEB AUDIO API - SIN URLs EXTERNAS)
+    // =========================================================================
+    let audioCtx = null;
+    let isAudioOn = false;
+    let filterNode = null;
+    let gainNode = null;
+
+    function toggleAmbientAudio() {
+      const knob = document.getElementById('audio-pill-knob');
+      const track = document.getElementById('audio-pill-track');
+      const label = document.getElementById('audio-label');
+
+      if (!isAudioOn) {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+
+          // Ruido rosa filtrado para simular brisa en la platabanda -> hum subterráneo en pisos bajos
+          const bufferSize = 2 * audioCtx.sampleRate;
+          const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            output[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+            output[i] *= 0.04;
+            b6 = white * 0.115926;
+          }
+
+          const whiteNoise = audioCtx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+          whiteNoise.loop = true;
+
+          filterNode = audioCtx.createBiquadFilter();
+          filterNode.type = 'lowpass';
+          filterNode.frequency.value = 380;
+
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = 0.25;
+
+          whiteNoise.connect(filterNode);
+          filterNode.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+          whiteNoise.start(0);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        isAudioOn = true;
+        knob.classList.add('translate-x-4', 'bg-cian');
+        track.classList.add('bg-cian/30');
+        label.textContent = 'SONIDO: ON';
+      } else {
+        if (audioCtx) audioCtx.suspend();
+        isAudioOn = false;
+        knob.classList.remove('translate-x-4', 'bg-cian');
+        track.classList.remove('bg-cian/30');
+        label.textContent = 'SONIDO: OFF';
+      }
+    }
+
+    // =========================================================================
+    // 11. RELOJ EN CUENTA REGRESIVA DEL DROP (48H)
+    // =========================================================================
+    let remainingSeconds = (1 * 86400) + (14 * 3600) + (32 * 60) + 18;
+    setInterval(() => {
+      if (remainingSeconds > 0) remainingSeconds--;
+      const d = Math.floor(remainingSeconds / 86400);
+      const h = Math.floor((remainingSeconds % 86400) / 3600);
+      const m = Math.floor((remainingSeconds % 3600) / 60);
+      const s = remainingSeconds % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+
+      const compact = `${pad(d)}D:${pad(h)}H:${pad(m)}M:${pad(s)}S`;
+      const spaced = `${pad(d)}D : ${pad(h)}H : ${pad(m)}M : ${pad(s)}S`;
+
+      document.getElementById('global-timer').textContent = compact;
+      document.getElementById('drawer-timer').textContent = spaced;
+    }, 1000);
+
+    // =========================================================================
+    // 12. ACTUALIZACIÓN DEL ASCENSOR HUD Y PROYECCIÓN DE TICKETS 3D -> 2D
+    // =========================================================================
+    const elevatorButtons = document.querySelectorAll('.elevator-btn');
+
+    function updateElevatorHUD(camY) {
+      let closestFloor = 0;
+      let minDist = Infinity;
+      Object.entries(FLOOR_Y).forEach(([fIdx, fy]) => {
+        const dist = Math.abs(camY - fy);
+        if (dist < minDist) {
+          minDist = dist;
+          closestFloor = Number(fIdx);
+        }
+      });
+
+      elevatorButtons.forEach(btn => {
+        const f = Number(btn.dataset.floor);
+        const dot = btn.querySelector('span:last-child');
+        if (f === closestFloor) {
+          btn.classList.add('bg-carmesi/25', 'border-carmesi', 'text-papel');
+          btn.classList.remove('border-transparent', 'text-papel/70');
+          dot.classList.add('bg-cian');
+          dot.classList.remove('bg-papel/30');
+        } else {
+          btn.classList.remove('bg-carmesi/25', 'border-carmesi', 'text-papel');
+          btn.classList.add('border-transparent', 'text-papel/70');
+          dot.classList.remove('bg-cian');
+          dot.classList.add('bg-papel/30');
+        }
+      });
+
+      // Ajustar frecuencia del audio ambiental según altura (más grave al bajar del rancho)
+      if (isAudioOn && filterNode && audioCtx) {
+        const ratio = clamp((camY - minY) / (maxY - minY), 0, 1);
+        filterNode.frequency.setTargetAtTime(140 + ratio * 360, audioCtx.currentTime, 0.2);
+      }
+    }
+
+    const tempVec = new THREE.Vector3();
+    function updateFloatingAnnotations() {
+      annotationElements.forEach(({ el, lotIdx }) => {
+        const item = crateMeshes[lotIdx];
+
+        // Ocultar tickets mientras un lote está abierto en modo inspección 360°
+        if (activeLotIndex !== null) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          return;
+        }
+
+        // Proyectar punto justo debajo de la gavera 3D a coordenadas de pantalla
+        tempVec.set(item.basePos.x, item.basePos.y - 1.55, item.basePos.z + 0.5);
+        tempVec.project(camera);
+
+        const isBehind = tempVec.z > 1;
+        const screenX = (tempVec.x * 0.5 + 0.5) * window.innerWidth;
+        const screenY = (-(tempVec.y * 0.5) + 0.5) * window.innerHeight;
+
+        const inVerticalRange = screenY > 75 && screenY < window.innerHeight - 65;
+
+        if (!isBehind && inVerticalRange) {
+          el.style.opacity = '1';
+          el.style.pointerEvents = 'auto';
+          el.style.left = `${screenX}px`;
+          el.style.top = `${screenY}px`;
+        } else {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 13. BUCLE PRINCIPAL DE ANIMACIÓN 3D
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Suavizado cinematográfico de cámara (Descenso por el edificio)
+      currentCameraY += (targetCameraY - currentCameraY) * 0.085;
+      const parallaxX = activeLotIndex === null ? mouseNormX * 0.65 : 0;
+      const parallaxY = activeLotIndex === null ? mouseNormY * 0.35 : 0;
+
+      currentCameraX += ((targetCameraX + parallaxX) - currentCameraX) * 0.085;
+      currentCameraZ += (targetCameraZ - currentCameraZ) * 0.085;
+
+      camera.position.set(currentCameraX, currentCameraY + parallaxY, currentCameraZ);
+      camera.lookAt(
+        activeLotIndex !== null ? targetCameraX - 0.35 : 0,
+        currentCameraY - 0.25,
+        0
+      );
+
+      // Reflector direccional sigue el cursor en el piso activo
+      cursorSpot.position.set(mouseNormX * 6.5, currentCameraY + 2.8, 8.5);
+      cursorSpot.target.position.set(mouseNormX * 3.5, currentCameraY - 0.8, 0.5);
+
+      // Animación suave de El Zamuro (respiración + desplazamiento hacia lote pujado)
+      zamuroGroup.position.lerp(zamuroTargetPos, 0.06);
+      zamuroGroup.position.y += Math.sin(elapsed * 2.6) * 0.003;
+      zamuroGroup.rotation.y = Math.sin(elapsed * 0.9) * 0.25 + mouseNormX * 0.35;
+
+      // Animación de las gaveras y extracción 360° de la obra seleccionada
+      crateMeshes.forEach((cm, idx) => {
+        if (cm.extracted) {
+          // Saca la obra de la gavera hacia el frente para inspección 360°
+          cm.artGroup.position.lerp(new THREE.Vector3(0.45, 0.55, 2.25), 0.1);
+          cm.artGroup.rotation.x += (0 - cm.artGroup.rotation.x) * 0.1;
+          if (autoSpin) {
+            cm.targetRotY += 0.018;
+          }
+          cm.artGroup.rotation.y += (cm.targetRotY - cm.artGroup.rotation.y) * 0.12;
+        } else {
+          // Obra alojada dentro de la gavera de cerveza
+          cm.artGroup.position.lerp(new THREE.Vector3(0, 0.08, 0.05), 0.1);
+          cm.artGroup.rotation.x += (-0.06 - cm.artGroup.rotation.x) * 0.1;
+          cm.artGroup.rotation.y += (0 - cm.artGroup.rotation.y) * 0.12;
+        }
+      });
+
+      updateElevatorHUD(currentCameraY);
+      updateFloatingAnnotations();
+      renderer.render(scene, camera);
+    }
+
+    // Responsividad ante cambio de tamaño de ventana
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = function () {
+      recalculateTotalGuairaFund();
+      animate();
+    };
+  </script>
+</body>
+</html>

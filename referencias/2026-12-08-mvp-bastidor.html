@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bastidor · Arte venezolano (MVP)</title>
+<meta name="claude:search" content="Prototipo navegable de un marketplace de arte venezolano llamado Bastidor. Permite explorar obras, comprar a precio fijo, pujar en subastas con cuenta regresiva, solicitar encargos y calcular el precio mínimo de una obra. Incluye un panel interno con ventas y comisiones. Estilo galería, fondo claro, obras abstractas generadas.">
+<style>
+  :root{
+    --bg:#f7f3ec; --paper:#fffdf9; --ink:#1b1916; --ink2:#6b645a; --line:#e4ddd0;
+    --accent:#b4432b; --accent2:#1f4e5f; --gold:#c8962e; --ok:#1d7a3a; --soft:#f1e6dd;
+    --r:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Helvetica Neue",Arial,sans-serif}
+  a{color:inherit}
+  button{font:inherit;cursor:pointer}
+  .serif{font-family:Georgia,"Iowan Old Style",serif}
+  header{position:sticky;top:0;z-index:10;background:rgba(247,243,236,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:14px 22px}
+  .logo{font:700 1.45rem/1 Georgia,serif;letter-spacing:-.02em;text-decoration:none;display:flex;align-items:center;gap:8px}
+  .logo span.sq{width:20px;height:20px;border:3px solid var(--ink);display:inline-block;position:relative}
+  .logo span.sq:after{content:"";position:absolute;inset:3px;background:var(--accent)}
+  nav{display:flex;gap:4px;flex-wrap:wrap}
+  nav a{padding:7px 12px;border-radius:99px;text-decoration:none;color:var(--ink2);font-size:.92rem}
+  nav a.on,nav a:hover{background:var(--soft);color:var(--ink)}
+  .sp{flex:1}
+  .demo{font-size:.72rem;background:var(--ink);color:var(--bg);padding:4px 9px;border-radius:99px;letter-spacing:.04em}
+  main{max-width:1180px;margin:0 auto;padding:28px 22px 80px}
+  .btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:99px;font-weight:600}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn.acc{background:var(--accent);border-color:var(--accent)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .hero{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:center;padding:22px 0 30px}
+  .hero h1{font:400 3.1rem/1.05 Georgia,serif;letter-spacing:-.025em;margin:.1em 0 .35em}
+  .hero p{font-size:1.08rem;color:var(--ink2);max-width:520px}
+  .pill{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  .heroart{aspect-ratio:4/5;border-radius:4px;box-shadow:0 30px 60px -30px rgba(0,0,0,.45);overflow:hidden;border:10px solid #fff}
+  .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:10px 0 36px}
+  .mode{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px;cursor:pointer;transition:transform .15s}
+  .mode:hover{transform:translateY(-2px)}
+  .mode b{font:1.15rem Georgia,serif}
+  .mode p{margin:.4em 0 0;color:var(--ink2);font-size:.9rem}
+  h2.sec{font:400 1.9rem/1.1 Georgia,serif;margin:28px 0 14px;display:flex;align-items:baseline;gap:12px}
+  h2.sec small{font:.85rem "Helvetica Neue",Arial,sans-serif;color:var(--ink2)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+  .card{background:var(--paper);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);cursor:pointer;transition:box-shadow .15s}
+  .card:hover{box-shadow:0 14px 30px -18px rgba(0,0,0,.4)}
+  .thumb{aspect-ratio:4/5;position:relative;background:#ddd}
+  .thumb svg,.heroart svg,.big svg{width:100%;height:100%;display:block}
+  .badge{position:absolute;top:10px;left:10px;font-size:.72rem;font-weight:700;padding:4px 9px;border-radius:99px;background:#fff;color:var(--ink)}
+  .badge.sub{background:var(--accent);color:#fff}
+  .badge.enc{background:var(--accent2);color:#fff}
+  .badge.sold{background:var(--ink);color:#fff}
+  .info{padding:12px 14px 14px}
+  .info .t{font:1.05rem Georgia,serif}
+  .info .a{color:var(--ink2);font-size:.86rem}
+  .info .row{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
+  .price{font-weight:700}
+  .muted{color:var(--ink2)}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 20px;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r)}
+  select,input,textarea{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .chip{border:1px solid var(--line);background:#fff;padding:7px 13px;border-radius:99px}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .detail{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+  .big{aspect-ratio:4/5;border:12px solid #fff;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+  .detail h1{font:400 2.3rem/1.1 Georgia,serif;margin:.1em 0 .2em}
+  .spec{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:.92rem;margin:16px 0}
+  .spec dt{color:var(--ink2)}
+  .spec dd{margin:0}
+  .box{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:16px 0}
+  .countdown{font:700 1.6rem/1 "SFMono-Regular",Menlo,monospace;letter-spacing:.02em}
+  .bids{list-style:none;padding:0;margin:10px 0 0;font-size:.88rem;max-height:170px;overflow:auto}
+  .bids li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .bids li:first-child{font-weight:700;color:var(--accent)}
+  .flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .trust{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:.82rem;color:var(--ink2);margin-top:14px}
+  .trust div{background:var(--soft);padding:10px;border-radius:8px}
+  .artists{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+  .artist{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;gap:14px;cursor:pointer}
+  .av{width:64px;height:64px;border-radius:50%;overflow:hidden;flex:none}
+  .av svg{width:100%;height:100%}
+  .form{display:grid;gap:12px;max-width:640px}
+  .form label{display:grid;gap:5px;font-size:.88rem;font-weight:600}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .calc{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+  .out{background:var(--ink);color:var(--bg);border-radius:var(--r);padding:20px}
+  .out .n{font:700 2rem/1 Georgia,serif}
+  .out table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.9rem}
+  .out td{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.15)}
+  .out td:last-child{text-align:right;font-weight:700}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 20px}
+  .kpi{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+  .kpi .n{font:700 1.6rem/1 Georgia,serif}
+  .kpi .l{font-size:.8rem;color:var(--ink2);margin-top:6px}
+  table.t{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);font-size:.88rem}
+  table.t th,table.t td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:left}
+  table.t th{background:var(--soft)}
+  .ov{position:fixed;inset:0;background:rgba(20,18,15,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .ov.on{display:flex}
+  .modal{background:var(--paper);border-radius:14px;max-width:520px;width:100%;padding:24px;max-height:90vh;overflow:auto}
+  .modal h3{font:400 1.5rem Georgia,serif;margin:0 0 10px}
+  .pay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+  .pay button{border:1px solid var(--line);background:#fff;padding:12px 6px;border-radius:8px;font-size:.85rem}
+  .pay button.on{border:2px solid var(--accent);font-weight:700}
+  .instr{background:var(--soft);border-radius:8px;padding:12px;font-size:.88rem}
+  .sum{width:100%;font-size:.92rem;border-collapse:collapse}
+  .sum td{padding:5px 0}.sum td:last-child{text-align:right}
+  .sum tr.tot td{border-top:1px solid var(--line);font-weight:700;padding-top:8px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:60;font-size:.9rem}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{border-top:1px solid var(--line);color:var(--ink2);font-size:.82rem;text-align:center;padding:24px}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:s}
+  .steps div{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px;font-size:.9rem}
+  .steps div:before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;margin-bottom:8px}
+  @media (max-width:820px){
+    .hero,.detail,.calc{grid-template-columns:1fr}
+    .hero h1{font-size:2.3rem}
+    .modes,.steps,.trust{grid-template-columns:1fr}
+    .kpis{grid-template-columns:1fr 1fr}
+    nav{order:3;width:100%}
+    .bar{flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="logo" href="#"><span class="sq"></span>Bastidor</a>
+  <nav id="nav">
+    <a href="#obras">Obras</a>
+    <a href="#subastas">Subastas</a>
+    <a href="#encargo">Encargos</a>
+    <a href="#artistas">Artistas</a>
+    <a href="#vender">Para artistas</a>
+    <a href="#panel">Panel</a>
+  </nav>
+  <span class="sp"></span>
+  <span class="demo">MVP · DATOS DE EJEMPLO</span>
+</div></header>
+<main id="app"></main>
+<footer>Bastidor · prototipo de F&amp;V AI Group · Obras, imágenes y artistas invitados son de ejemplo (las imágenes son composiciones generadas). Pagos simulados.</footer>
+
+<div class="ov" id="ov"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- Config de negocio ---------- */
+const FEES = { directa:0.25, subasta:0.15, encargo:0.20, primaComprador:0.10, incremento:0.05 };
+
+/* ---------- Generador de arte abstracto (determinístico) ---------- */
+function rng(seed){ let s=seed>>>0; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+const PALETTES=[
+  ["#1f3a5f","#e9c46a","#e76f51","#f4f1de","#2a9d8f"],
+  ["#2b2d42","#ef233c","#edf2f4","#8d99ae","#d90429"],
+  ["#264653","#f4a261","#e9c46a","#fefae0","#bc6c25"],
+  ["#3d405b","#81b29a","#f2cc8f","#e07a5f","#f4f1de"],
+  ["#0b132b","#5bc0be","#fca311","#e5e5e5","#3a506b"],
+  ["#582f0e","#a68a64","#ede0d4","#7f4f24","#d4a373"],
+  ["#10002b","#c77dff","#ffd60a","#f8f9fa","#5a189a"],
+  ["#1b4332","#95d5b2","#d8f3dc","#e63946","#081c15"]
+];
+function art(seed, style){
+  const r=rng(seed*9973+7), p=PALETTES[seed%PALETTES.length];
+  const W=400,H=500; let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="${W}" height="${H}" fill="${p[3]}"/>`;
+  if(style==="geo"){ // Sans: geométrico
+    for(let i=0;i<9;i++){ const x=r()*W,y=r()*H,w=60+r()*220,h=40+r()*260,c=p[Math.floor(r()*5)];
+      s+= r()<.5 ? `<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" fill="${c}" opacity="${.65+r()*.35}" transform="rotate(${Math.floor(r()*4)*15-30} ${x} ${y})"/>`
+                 : `<circle cx="${x}" cy="${y}" r="${30+r()*110}" fill="${c}" opacity="${.6+r()*.4}"/>`; }
+    for(let i=0;i<4;i++) s+=`<line x1="${r()*W}" y1="0" x2="${r()*W}" y2="${H}" stroke="${p[0]}" stroke-width="${2+r()*6}"/>`;
+  } else if(style==="flow"){ // Cuarzo: orgánico / cristal
+    for(let i=0;i<7;i++){ const c=p[Math.floor(r()*5)]; let d=`M ${-50} ${r()*H}`;
+      for(let k=0;k<5;k++) d+=` Q ${r()*W} ${r()*H} ${(k+1)*W/4} ${r()*H}`;
+      s+=`<path d="${d} L ${W+50} ${H+60} L -50 ${H+60} Z" fill="${c}" opacity="${.35+r()*.4}"/>`; }
+    for(let i=0;i<5;i++){ const cx=r()*W,cy=r()*H,z=20+r()*70; const c=p[Math.floor(r()*5)];
+      s+=`<polygon points="${cx},${cy-z} ${cx+z*.6},${cy} ${cx},${cy+z} ${cx-z*.6},${cy}" fill="${c}" opacity=".85" stroke="${p[3]}" stroke-width="2"/>`; }
+  } else { // invitados: gestual
+    for(let i=0;i<26;i++){ const c=p[Math.floor(r()*5)], x=r()*W, y=r()*H;
+      s+=`<path d="M ${x} ${y} C ${x+r()*160-80} ${y+r()*160-80}, ${x+r()*200-100} ${y+r()*200-100}, ${x+r()*240-120} ${y+r()*240-120}" stroke="${c}" stroke-width="${4+r()*26}" fill="none" stroke-linecap="round" opacity="${.5+r()*.5}"/>`; }
+  }
+  return s+`</svg>`;
+}
+
+/* ---------- Datos de ejemplo ---------- */
+const ARTISTS={
+  sans:{id:"sans",name:"Sans",real:"Gabriel",city:"Valencia, Carabobo",style:"geo",bio:"Abstracción geométrica: planos de color, ritmo y tensión. Acrílico sobre lienzo.",ver:true},
+  cuarzo:{id:"cuarzo",name:"Cuarzo",real:"Diana",city:"Valencia, Carabobo",style:"flow",bio:"Formas orgánicas y facetas de cristal; capas translúcidas de óleo y acrílico.",ver:true},
+  inv1:{id:"inv1",name:"Artista invitado A",real:"(ejemplo)",city:"Caracas",style:"gest",bio:"Gestualidad y color en gran formato. Perfil de ejemplo para mostrar el crecimiento del catálogo.",ver:false},
+  inv2:{id:"inv2",name:"Artista invitada B",real:"(ejemplo)",city:"Barquisimeto",style:"gest",bio:"Expresionismo abstracto en técnica mixta. Perfil de ejemplo.",ver:false}
+};
+const now=Date.now(), H=3600e3;
+let WORKS=[
+ {id:1,t:"Trópico en planos",a:"sans",tec:"Acrílico sobre lienzo",w:60,h:80,y:2026,mode:"directa",price:240,seed:11},
+ {id:2,t:"Cristal de lluvia",a:"cuarzo",tec:"Óleo y acrílico sobre lienzo",w:70,h:90,y:2026,mode:"subasta",base:180,bids:[{u:"col***23",v:260},{u:"mar***ia",v:240},{u:"col***23",v:210},{u:"jlo***",v:180}],end:now+26*H+12*60e3,seed:22},
+ {id:3,t:"Ávila geométrico",a:"sans",tec:"Acrílico sobre lienzo",w:50,h:70,y:2025,mode:"subasta",base:150,bids:[{u:"ana***",v:165},{u:"ped***o",v:150}],end:now+3*H+40*60e3,seed:3},
+ {id:4,t:"Geoda II",a:"cuarzo",tec:"Acrílico sobre lienzo",w:40,h:50,y:2026,mode:"directa",price:165,seed:44},
+ {id:5,t:"Retrato de un barrio",a:"sans",tec:"Acrílico y spray sobre lienzo",w:80,h:100,y:2026,mode:"directa",price:380,seed:5},
+ {id:6,t:"Cuarzo rosa",a:"cuarzo",tec:"Óleo sobre lienzo",w:60,h:60,y:2025,mode:"directa",price:210,seed:66,sold:true},
+ {id:7,t:"Calor de mediodía",a:"inv1",tec:"Técnica mixta",w:100,h:120,y:2026,mode:"directa",price:520,seed:7},
+ {id:8,t:"Marea",a:"inv2",tec:"Acrílico sobre tela",w:50,h:60,y:2026,mode:"subasta",base:120,bids:[],end:now+50*H,seed:8},
+ {id:9,t:"Secuencia naranja",a:"sans",tec:"Acrílico sobre lienzo",w:30,h:40,y:2026,mode:"directa",price:120,seed:91},
+ {id:10,t:"Prisma nocturno",a:"cuarzo",tec:"Acrílico sobre lienzo",w:90,h:120,y:2026,mode:"directa",price:450,seed:10},
+];
+let SALES=[ // ventas simuladas previas para el panel
+ {obra:"Cuarzo rosa",artista:"Cuarzo",mod:"directa",bruto:210,fecha:"2026-12-02"},
+];
+let ENCARGOS=[];
+const W_ = id=>WORKS.find(w=>w.id==id);
+const money=v=>"$"+Math.round(v).toLocaleString("es-VE");
+const cur=w=> w.mode==="subasta" ? (w.bids.length?w.bids[0].v:w.base) : w.price;
+const minBid=w=> w.bids.length ? Math.ceil(w.bids[0].v*(1+FEES.incremento)/5)*5 : w.base;
+
+/* ---------- UI helpers ---------- */
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const $=s=>document.querySelector(s);
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600);}
+function modal(html){$("#modal").innerHTML=html;$("#ov").classList.add("on");}
+function closeModal(){$("#ov").classList.remove("on");}
+$("#ov").addEventListener("click",e=>{if(e.target.id==="ov")closeModal();});
+function fmtLeft(ms){ if(ms<=0) return "Cerrada"; const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),ss=s%60;
+  return (d?d+"d ":"")+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0"); }
+
+function card(w){
+  const A=ARTISTS[w.a];
+  const badge = w.sold?'<span class="badge sold">Vendida</span>': w.mode==="subasta"?'<span class="badge sub">Subasta</span>':'<span class="badge">Compra directa</span>';
+  const right = w.mode==="subasta" ? `<span class="muted" data-cd="${w.id}" style="font-size:.8rem">${fmtLeft(w.end-Date.now())}</span>` : `<span class="muted" style="font-size:.8rem">${w.w}×${w.h} cm</span>`;
+  const label = w.mode==="subasta" ? (w.bids.length?"Puja actual":"Precio base") : "Precio";
+  return `<div class="card" onclick="go('#obra-${w.id}')"><div class="thumb">${art(w.seed,A.style)}${badge}</div>
+   <div class="info"><div class="t">${w.t}</div><div class="a">${A.name} · ${w.y}</div>
+   <div class="row"><span><span class="muted" style="font-size:.78rem">${label}</span><br><span class="price">${money(cur(w))}</span></span>${right}</div></div></div>`;
+}
+
+/* ---------- Vistas ---------- */
+function vHome(){
+  const live=WORKS.filter(w=>w.mode==="subasta"&&!w.sold).sort((a,b)=>a.end-b.end);
+  return `<section class="hero"><div>
+    <span class="pill">Arte venezolano original</span>
+    <h1>Obra única, directo del taller del artista.</h1>
+    <p>Compra a precio fijo, puja en subastas mensuales o encarga una pieza a medida. Cada obra sale con certificado de autenticidad, y el pago queda protegido hasta que la recibes.</p>
+    <div class="flex" style="margin-top:20px"><button class="btn acc" onclick="go('#obras')">Explorar obras</button><button class="btn ghost" onclick="go('#subastas')">Ver subastas en vivo</button></div>
+  </div><div class="heroart">${art(22,"flow")}</div></section>
+  <div class="modes">
+    <div class="mode" onclick="go('#obras')"><b>Compra directa</b><p>Precio fijo fijado por el artista. Pago Móvil, Zelle o USDT.</p></div>
+    <div class="mode" onclick="go('#subastas')"><b>Subastas</b><p>Pujas con cierre programado. Gana la oferta más alta al cerrar.</p></div>
+    <div class="mode" onclick="go('#encargo')"><b>Encargos</b><p>Tu obra a medida: tamaño, paleta y espacio. 50% de anticipo.</p></div>
+  </div>
+  <h2 class="sec">Cierran pronto <small>Subastas activas</small></h2>
+  <div class="grid">${live.map(card).join("")}</div>
+  <h2 class="sec">Nuevas obras</h2>
+  <div class="grid">${WORKS.filter(w=>w.mode==="directa").slice(0,4).map(card).join("")}</div>
+  <h2 class="sec">Cómo funciona</h2>
+  <div class="steps"><div><b>Elige</b><br>Compra, puja o encarga.</div><div><b>Paga a Bastidor</b><br>Tu pago queda retenido hasta la entrega.</div><div><b>Recibe</b><br>Envío nacional con certificado de autenticidad.</div><div><b>Confirma</b><br>Al confirmar, le pagamos al artista.</div></div>`;
+}
+
+let F={mode:"todas",a:"todos",max:"",sort:"nuevo"};
+function vObras(modeLock){
+  if(modeLock) F.mode=modeLock;
+  let L=WORKS.filter(w=>(F.mode==="todas"||w.mode===F.mode)&&(F.a==="todos"||w.a===F.a)&&(!F.max||cur(w)<=+F.max));
+  if(F.sort==="asc") L.sort((a,b)=>cur(a)-cur(b)); if(F.sort==="desc") L.sort((a,b)=>cur(b)-cur(a));
+  const chip=(v,l)=>`<button class="chip ${F.mode===v?"on":""}" onclick="F.mode='${v}';render()">${l}</button>`;
+  return `<h2 class="sec">${modeLock==="subasta"?"Subastas":"Obras"} <small>${L.length} resultados</small></h2>
+  <div class="filters">${chip("todas","Todas")}${chip("directa","Compra directa")}${chip("subasta","Subasta")}
+    <span class="sp"></span>
+    <select onchange="F.a=this.value;render()"><option value="todos">Todos los artistas</option>${Object.values(ARTISTS).map(a=>`<option value="${a.id}" ${F.a===a.id?"selected":""}>${a.name}</option>`).join("")}</select>
+    <input type="number" placeholder="Precio máx. $" style="width:130px" value="${F.max}" onchange="F.max=this.value;render()">
+    <select onchange="F.sort=this.value;render()"><option value="nuevo">Más recientes</option><option value="asc" ${F.sort==="asc"?"selected":""}>Precio ↑</option><option value="desc" ${F.sort==="desc"?"selected":""}>Precio ↓</option></select>
+  </div>
+  <div class="grid">${L.map(card).join("")||'<p class="muted">Nada con esos filtros.</p>'}</div>`;
+}
+
+function vObra(id){
+  const w=W_(id); if(!w) return "<p>Obra no encontrada.</p>"; const A=ARTISTS[w.a];
+  let action="";
+  if(w.sold) action=`<div class="box"><b>Esta obra ya fue vendida.</b><p class="muted">¿Te gusta el estilo? Pídele a ${A.name} un encargo similar.</p><button class="btn" onclick="go('#encargo-${w.a}')">Encargar a ${A.name}</button></div>`;
+  else if(w.mode==="directa") action=`<div class="box"><div class="muted">Precio</div><div style="font:700 2rem Georgia,serif">${money(w.price)}</div>
+     <p class="muted" style="font-size:.86rem">Envío nacional se cotiza al confirmar. Sin cargos adicionales para el comprador.</p>
+     <button class="btn acc" onclick="checkout(${w.id})">Comprar ahora</button></div>`;
+  else { const left=w.end-Date.now();
+    action=`<div class="box"><div class="flex" style="justify-content:space-between"><div><div class="muted">${w.bids.length?"Puja actual":"Precio base"}</div><div style="font:700 2rem Georgia,serif">${money(cur(w))}</div></div>
+      <div style="text-align:right"><div class="muted">Cierra en</div><div class="countdown" data-cd="${w.id}">${fmtLeft(left)}</div></div></div>
+      <div class="flex" style="margin-top:14px"><input id="bid" type="number" min="${minBid(w)}" step="5" value="${minBid(w)}" style="width:140px"><button class="btn acc" ${left<=0?"disabled":""} onclick="placeBid(${w.id})">Pujar</button></div>
+      <p class="muted" style="font-size:.82rem;margin:.6em 0 0">Puja mínima ${money(minBid(w))} (incremento 5%). Al ganar se suma una prima de comprador del ${FEES.primaComprador*100}%.</p>
+      <ul class="bids">${w.bids.map(b=>`<li><span>${b.u}</span><span>${money(b.v)}</span></li>`).join("")||'<li class="muted">Sin pujas todavía. ¡Sé el primero!</li>'}</ul></div>`; }
+  return `<p><a href="#obras" class="muted">← Volver</a></p><div class="detail"><div class="big">${art(w.seed,A.style)}</div><div>
+    <span class="pill">${w.mode==="subasta"?"Subasta":"Compra directa"}</span><h1>${w.t}</h1>
+    <a href="#artista-${A.id}" style="font-size:1.05rem">${A.name}</a> <span class="muted">· ${A.city}</span>
+    <dl class="spec"><dt>Técnica</dt><dd>${w.tec}</dd><dt>Medidas</dt><dd>${w.w} × ${w.h} cm</dd><dt>Año</dt><dd>${w.y}</dd><dt>Certificado</dt><dd>Incluido, firmado por el artista y Bastidor</dd></dl>
+    ${action}
+    <div class="trust"><div>🔒 Pago retenido hasta la entrega</div><div>✍️ Certificado de autenticidad</div><div>📦 Envío nacional asegurado</div></div>
+  </div></div>`;
+}
+
+function vArtistas(){
+  return `<h2 class="sec">Artistas</h2><div class="artists">${Object.values(ARTISTS).map(a=>`<div class="artist" onclick="go('#artista-${a.id}')"><div class="av">${art(a.id.length*13+(a.style==="geo"?1:a.style==="flow"?2:3),a.style)}</div>
+   <div><b class="serif" style="font-size:1.15rem">${a.name}</b> ${a.ver?'<span title="Verificado" style="color:var(--accent)">●</span>':''}<div class="muted" style="font-size:.85rem">${a.city}</div><div style="font-size:.86rem;margin-top:6px">${a.bio}</div></div></div>`).join("")}</div>`;
+}
+function vArtista(id){
+  const a=ARTISTS[id]; if(!a) return "";
+  const L=WORKS.filter(w=>w.a===id);
+  return `<p><a href="#artistas" class="muted">← Artistas</a></p><div class="flex" style="gap:20px"><div class="av" style="width:110px;height:110px">${art(id.length*13+(a.style==="geo"?1:a.style==="flow"?2:3),a.style)}</div>
+   <div><h1 class="serif" style="font-weight:400;font-size:2.4rem;margin:0">${a.name}</h1><div class="muted">${a.real} · ${a.city}</div><p style="max-width:560px">${a.bio}</p>
+   <button class="btn" onclick="go('#encargo-${id}')">Encargar una obra a ${a.name}</button></div></div>
+   <h2 class="sec">Obras <small>${L.length}</small></h2><div class="grid">${L.map(card).join("")}</div>`;
+}
+
+function vEncargo(pre){
+  return `<h2 class="sec">Encarga una obra <small>Hecha a la medida de tu espacio</small></h2>
+  <div class="calc"><form class="form" onsubmit="event.preventDefault();sendEncargo(this)">
+    <label>Artista<select name="a">${Object.values(ARTISTS).map(a=>`<option value="${a.id}" ${pre===a.id?"selected":""}>${a.name}</option>`).join("")}</select></label>
+    <div class="two"><label>Ancho (cm)<input name="w" type="number" value="80" min="20" required oninput="estEnc(this.form)"></label><label>Alto (cm)<input name="h" type="number" value="100" min="20" required oninput="estEnc(this.form)"></label></div>
+    <label>Paleta o referencias<textarea name="ref" rows="3" placeholder="Ej.: tonos tierra y azul, para la sala; me gustó 'Trópico en planos'"></textarea></label>
+    <div class="two"><label>Presupuesto (USD)<input name="b" type="number" value="350" min="80" required></label><label>Fecha deseada<input name="d" type="date"></label></div>
+    <div class="two"><label>Nombre<input name="n" required></label><label>WhatsApp<input name="t" required placeholder="+58 4xx"></label></div>
+    <button class="btn acc">Enviar solicitud</button>
+  </form>
+  <div><div class="box"><b>Así funciona</b><ol style="padding-left:18px;font-size:.92rem"><li>El artista revisa tu solicitud y confirma precio y fecha (48 h).</li><li>Pagas 50% de anticipo; Bastidor lo retiene.</li><li>Recibes avances por WhatsApp (boceto y obra en proceso).</li><li>Pagas el 50% restante y te la enviamos.</li></ol></div>
+  <div class="box" id="encEst"></div></div></div>`;
+}
+function estEnc(f){ const a=(+f.w.value||0)*(+f.h.value||0)/10000; const lo=Math.max(120,Math.round(a*330/10)*10), hi=Math.round(lo*1.5/10)*10;
+  const el=$("#encEst"); if(el) el.innerHTML=`<div class="muted">Rango orientativo para ${f.w.value}×${f.h.value} cm</div><div style="font:700 1.6rem Georgia,serif">${money(lo)} – ${money(hi)}</div><p class="muted" style="font-size:.82rem;margin:.4em 0 0">Estimado según tamaño. El artista confirma el precio final.</p>`; }
+function sendEncargo(f){ ENCARGOS.push({a:ARTISTS[f.a.value].name,med:f.w.value+"×"+f.h.value,b:+f.b.value,n:f.n.value,estado:"Por confirmar"});
+  modal(`<h3>Solicitud enviada</h3><p>${ARTISTS[f.a.value].name} recibirá tu solicitud de ${f.w.value}×${f.h.value} cm con presupuesto de ${money(f.b.value)}. Te escribiremos por WhatsApp en menos de 48 h.</p><button class="btn" onclick="closeModal();go('#panel')">Ver en el panel</button>`); }
+
+function vVender(){
+  return `<h2 class="sec">Vende tu arte en Bastidor <small>Para artistas</small></h2>
+  <div class="kpis"><div class="kpi"><div class="n">25%</div><div class="l">Comisión en compra directa (galerías: ~50%)</div></div><div class="kpi"><div class="n">15%</div><div class="l">Comisión en subasta</div></div><div class="kpi"><div class="n">20%</div><div class="l">Comisión en encargos</div></div><div class="kpi"><div class="n">$0</div><div class="l">Por publicar. Solo pagas si vendes</div></div></div>
+  <h2 class="sec" style="font-size:1.5rem">Calculadora de precio mínimo</h2>
+  <p class="muted" style="max-width:720px">El precio lo marca el mercado, pero nunca debes vender por debajo de tu piso: lo que te cuesta hacer la obra más tu tiempo, después de la comisión.</p>
+  <div class="calc"><form class="form" oninput="calc(this)" onsubmit="event.preventDefault()">
+    <div class="two"><label>Lienzo y bastidor ($)<input name="l" type="number" value="28" step="0.5"></label><label>Pinturas ($)<input name="p" type="number" value="15" step="0.5"></label></div>
+    <div class="two"><label>Barniz, pinceles y otros ($)<input name="o" type="number" value="5" step="0.5"></label><label>Empaque ($)<input name="e" type="number" value="7" step="0.5"></label></div>
+    <div class="two"><label>Horas de trabajo<input name="h" type="number" value="12"></label><label>Tu tarifa mínima por hora ($)<input name="r" type="number" value="5" step="0.5"></label></div>
+    <label>Precio que piensas poner ($)<input name="q" type="number" value="240"></label>
+  </form><div class="out" id="calcOut"></div></div>
+  <h2 class="sec" style="font-size:1.5rem">Postúlate</h2>
+  <form class="form" onsubmit="event.preventDefault();this.reset();toast('Postulación recibida. Te contactamos por WhatsApp.')">
+    <div class="two"><label>Nombre artístico<input required></label><label>Ciudad<input required></label></div>
+    <div class="two"><label>Instagram<input placeholder="@" required></label><label>WhatsApp<input required></label></div>
+    <label>Técnica principal<select><option>Acrílico</option><option>Óleo</option><option>Técnica mixta</option><option>Escultura</option><option>Fotografía</option></select></label>
+    <button class="btn acc">Enviar postulación</button></form>`;
+}
+function calc(f){
+  const v=n=>+f[n].value||0; const mat=v("l")+v("p")+v("o")+v("e"), t=v("h")*v("r"), neto=mat+t, q=v("q");
+  const row=(l,c)=>`<tr><td>${l}</td><td>${money(neto/(1-c))}</td></tr>`;
+  const net=q*(1-FEES.directa); const ok=net>=neto;
+  $("#calcOut").innerHTML=`<div style="opacity:.7;font-size:.85rem">Tu neto mínimo por obra</div><div class="n">${money(neto)}</div>
+   <div style="opacity:.7;font-size:.8rem">Materiales ${money(mat)} + tiempo ${money(t)}</div>
+   <table>${row("Precio mínimo · compra directa",FEES.directa)}${row("Precio mínimo · encargo",FEES.encargo)}${row("Precio base mínimo · subasta",FEES.subasta)}
+   <tr><td>Referencia "mercado inicial" (materiales×2 + horas)</td><td>${money(mat*2+t)}</td></tr></table>
+   <p style="margin:14px 0 0;padding:10px;border-radius:8px;background:${ok?"rgba(76,196,110,.18)":"rgba(224,122,95,.25)"}">
+   A ${money(q)} en compra directa recibes <b>${money(net)}</b>: ${ok?"estás por encima de tu piso (ganancia de "+money(net-neto)+").":"estás por debajo de tu piso; pierdes "+money(neto-net)+"."}</p>`;
+}
+
+function vPanel(){
+  let gmv=0,rev=0,art=0;
+  const rows=SALES.map(s=>{ const c=FEES[s.mod], prima=s.mod==="subasta"?s.bruto*FEES.primaComprador:0;
+    const comi=s.bruto*c+prima, pagoArt=s.bruto*(1-c); gmv+=s.bruto+prima; rev+=comi; art+=pagoArt;
+    return `<tr><td>${s.fecha}</td><td>${s.obra}</td><td>${s.artista}</td><td>${s.mod}</td><td>${money(s.bruto+prima)}</td><td>${money(pagoArt)}</td><td><b>${money(comi)}</b></td></tr>`; }).join("");
+  const liveBids=WORKS.filter(w=>w.mode==="subasta"&&!w.sold).reduce((n,w)=>n+w.bids.length,0);
+  return `<h2 class="sec">Panel de Bastidor <small>Vista interna · Ricardo y Cristhian</small></h2>
+  <div class="kpis"><div class="kpi"><div class="n">${money(gmv)}</div><div class="l">Ventas brutas (GMV)</div></div><div class="kpi"><div class="n">${money(rev)}</div><div class="l">Ingresos Bastidor (comisiones)</div></div><div class="kpi"><div class="n">${money(art)}</div><div class="l">Por pagar a artistas</div></div><div class="kpi"><div class="n">${liveBids}</div><div class="l">Pujas en subastas activas</div></div></div>
+  <h3>Ventas</h3><table class="t"><tr><th>Fecha</th><th>Obra</th><th>Artista</th><th>Modalidad</th><th>Pagó comprador</th><th>Al artista</th><th>Comisión</th></tr>${rows||'<tr><td colspan="7" class="muted">Sin ventas</td></tr>'}</table>
+  <h3>Encargos</h3><table class="t"><tr><th>Artista</th><th>Medidas</th><th>Presupuesto</th><th>Cliente</th><th>Estado</th></tr>${ENCARGOS.map(e=>`<tr><td>${e.a}</td><td>${e.med}</td><td>${money(e.b)}</td><td>${e.n}</td><td>${e.estado}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Sin solicitudes (prueba el formulario de encargos)</td></tr>'}</table>
+  <h3>Subastas</h3><table class="t"><tr><th>Obra</th><th>Base</th><th>Puja actual</th><th>Pujas</th><th>Cierra en</th><th></th></tr>${WORKS.filter(w=>w.mode==="subasta").map(w=>`<tr><td>${w.t}</td><td>${money(w.base)}</td><td>${money(cur(w))}</td><td>${w.bids.length}</td><td data-cd="${w.id}">${w.sold?"Adjudicada":fmtLeft(w.end-Date.now())}</td><td>${w.sold?"":`<button class="chip" onclick="closeAuction(${w.id})">Cerrar ahora</button>`}</td></tr>`).join("")}</table>
+  <p class="muted" style="font-size:.85rem">Prueba: compra una obra, puja y cierra una subasta: los números se actualizan aquí. Comisiones: directa 25%, subasta 15% + prima 10% al comprador, encargo 20%.</p>`;
+}
+
+/* ---------- Acciones ---------- */
+let PAY="pm";
+const PAYS={pm:{l:"Pago Móvil",i:"Banco: 0102 · Tel: 0412-000-0000 · RIF: J-00000000-0<br>Monto en Bs a tasa BCV del día. Envía el número de referencia."},
+            ze:{l:"Zelle",i:"Correo: pagos@bastidor.art (ejemplo)<br>Coloca el número de orden en la nota."},
+            us:{l:"USDT",i:"Binance Pay ID: 000000000 (ejemplo)<br>Red recomendada: Binance Pay (sin comisión entre usuarios)."}};
+function payBox(total, onPay){
+  return `<div class="pay">${Object.entries(PAYS).map(([k,v])=>`<button class="${PAY===k?"on":""}" onclick="PAY='${k}';${onPay}">${v.l}</button>`).join("")}</div>
+  <div class="instr">${PAYS[PAY].i}</div>
+  <label style="display:grid;gap:5px;font-size:.88rem;font-weight:600;margin-top:12px">Número de referencia<input id="ref" placeholder="Ej.: 004512"></label>`;
+}
+function checkout(id){ const w=W_(id); const tot=w.price;
+  modal(`<h3>Comprar "${w.t}"</h3><table class="sum"><tr><td>Obra</td><td>${money(w.price)}</td></tr><tr><td>Envío nacional</td><td>se cotiza</td></tr><tr class="tot"><td>Total</td><td>${money(tot)}</td></tr></table>
+  ${payBox(tot,`checkout(${id})`)}<div class="flex" style="margin-top:16px"><button class="btn acc" onclick="confirmBuy(${id})">Ya pagué</button><button class="btn ghost" onclick="closeModal()">Cancelar</button></div>
+  <p class="muted" style="font-size:.8rem">Bastidor verifica el pago y retiene el dinero hasta que confirmes la entrega.</p>`); }
+function confirmBuy(id){ const w=W_(id); const ref=$("#ref").value.trim(); if(!ref){toast("Coloca el número de referencia");return;}
+  w.sold=true; SALES.unshift({obra:w.t,artista:ARTISTS[w.a].name,mod:"directa",bruto:w.price,fecha:today()});
+  modal(`<h3>¡Listo! Pago en verificación</h3><p>Referencia <b>${ref}</b> vía ${PAYS[PAY].l}. Te confirmamos por WhatsApp y coordinamos el envío de "${w.t}".</p><p class="muted" style="font-size:.85rem">Al artista le corresponden ${money(w.price*(1-FEES.directa))}; se le pagan cuando confirmes la entrega.</p><button class="btn" onclick="closeModal();go('#panel')">Ver panel</button>`); }
+function placeBid(id){ const w=W_(id); const v=+$("#bid").value; if(v<minBid(w)){toast("La puja mínima es "+money(minBid(w)));return;}
+  w.bids.unshift({u:"tú",v}); if(w.end-Date.now()<5*60e3) w.end=Date.now()+5*60e3; // antisniping
+  toast("Puja registrada: "+money(v)); render(); }
+function closeAuction(id){ const w=W_(id); if(!w.bids.length){ toast("Sin pujas: la obra vuelve al catálogo"); w.mode="directa"; w.price=w.base; render(); return; }
+  w.sold=true; w.end=Date.now()-1; SALES.unshift({obra:w.t,artista:ARTISTS[w.a].name,mod:"subasta",bruto:w.bids[0].v,fecha:today()});
+  toast("Adjudicada a "+(w.bids[0].u==="tú"?"ti":w.bids[0].u)+" por "+money(w.bids[0].v)); render(); }
+
+/* ---------- Router ---------- */
+function go(h){ location.hash=h; }
+function render(){
+  const h=location.hash.slice(1); const k=h.indexOf("-"); const p=k<0?h:h.slice(0,k), id=k<0?undefined:h.slice(k+1);
+  document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+p));
+  let v;
+  if(!p) v=vHome(); else if(p==="obras"){ if(F.mode==="subasta"&&render._last!=="obras") F.mode="todas"; v=vObras(); }
+  else if(p==="subastas") v=vObras("subasta"); else if(p==="obra") v=vObra(id);
+  else if(p==="artistas") v=vArtistas(); else if(p==="artista") v=vArtista(id);
+  else if(p==="encargo") v=vEncargo(id); else if(p==="vender") v=vVender(); else if(p==="panel") v=vPanel(); else v=vHome();
+  render._last=p; $("#app").innerHTML=v;
+  const ef=document.querySelector('form [name="w"]'); if(ef) estEnc(ef.form);
+  const cf=document.querySelector('form [name="q"]'); if(cf) calc(cf.form);
+}
+window.addEventListener("hashchange",()=>{render();scrollTo(0,0);});
+setInterval(()=>document.querySelectorAll("[data-cd]").forEach(el=>{const w=W_(el.dataset.cd); if(w&&!w.sold) el.textContent=fmtLeft(w.end-Date.now());}),1000);
+render();
+</script>
+</body>
+</html>
