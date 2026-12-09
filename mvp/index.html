@@ -626,8 +626,10 @@ const casa=(()=>{
   let pb=null,estado='nuevo',activa=false,anchors=[0];
   function puede3D(){
     const q=new URLSearchParams(location.search).get('3d');if(q==='0')return false;if(q==='1')return true;
+    // La regla de gama baja aplica solo a celulares; en computadoras basta con tener WebGL.
+    const cel=navigator.userAgentData?navigator.userAgentData.mobile:/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
     const n=navigator.hardwareConcurrency,m=navigator.deviceMemory;
-    if((n&&n<=4)||(m&&m<=2))return false;
+    if(cel&&((n&&n<=4)||(m&&m<=2)))return false;
     try{const c=document.createElement('canvas');return !!(window.WebGL2RenderingContext&&c.getContext('webgl2'));}catch(e){return false;}
   }
   // Pausa sin tocar el motor: el motor se detiene cuando document.hidden es true (evento visibilitychange).
