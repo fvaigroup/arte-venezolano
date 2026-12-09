@@ -7,8 +7,8 @@ El material de negocio (decisiones, ideas, marca, artistas) está en `brain-rica
 | Ruta | Qué es |
 |---|---|
 | `mvp/index.html` | MVP 2D navegable (2026-12-09), en un solo archivo. Se abre con doble clic. Datos de ejemplo; nada se guarda |
-| `mvp/og.png`, `mvp/favicon.svg` | Vista previa para WhatsApp (1200x630) y favicon del Zamuro. Se generan con `herramientas/marca.mjs` |
-| `herramientas/marca.mjs` | Aplica la marca: regenera título, meta etiquetas, favicon y og.png desde el objeto `MARCA` |
+| `mvp/og.jpg`, `mvp/favicon.svg` | Vista previa para WhatsApp (1200x630, JPEG < 300 KB para WhatsApp) y favicon del Zamuro. Se generan con `herramientas/marca.mjs` |
+| `herramientas/marca.mjs` | Aplica la marca: regenera título, meta etiquetas, favicon y og.jpg desde el objeto `MARCA` |
 
 ## Demo pública (Vercel)
 - Proyecto de Vercel `arte-venezolano` (equipo FV AI GROUP), conectado a este repo, con **Root Directory = `mvp`**: la raíz del sitio sirve `mvp/index.html` sin duplicar código.

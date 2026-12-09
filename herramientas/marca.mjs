@@ -1,7 +1,7 @@
 // Aplica la configuración de MARCA (definida una sola vez en mvp/index.html) a:
 //   1) el título y las meta etiquetas Open Graph / Twitter del <head> (vista previa de WhatsApp),
 //   2) mvp/favicon.svg (El Zamuro),
-//   3) mvp/og.png (imagen de vista previa 1200x630, renderizada con Chrome sin ventana).
+//   3) mvp/og.jpg (imagen de vista previa 1200x630, renderizada con Chrome sin ventana).
 // Uso: node herramientas/marca.mjs        (sin dependencias; requiere Node 22+ y Chrome o Edge)
 import { readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
@@ -37,15 +37,15 @@ const meta = `<!--META-INICIO (generado por herramientas/marca.mjs a partir de M
 <meta property="og:title" content="${at(titulo)}">
 <meta property="og:description" content="${at(desc)}">
 <meta property="og:url" content="${at(url)}">
-<meta property="og:image" content="${at(url)}og.png">
-<meta property="og:image:type" content="image/png">
+<meta property="og:image" content="${at(url)}og.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="${at(MARCA.nombre)}: una obra de ejemplo dentro de una gavera naranja, con ticket de lote y sello rojo">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${at(titulo)}">
 <meta name="twitter:description" content="${at(desc)}">
-<meta name="twitter:image" content="${at(url)}og.png">
+<meta name="twitter:image" content="${at(url)}og.jpg">
 <!--META-FIN-->`;
 html = html.replace(/<!--META-INICIO[\s\S]*?<!--META-FIN-->/, meta);
 writeFileSync(HTML, html);
@@ -78,7 +78,7 @@ const og = `<!DOCTYPE html><html><head><meta charset="utf-8">
 canvas{display:block;width:370px;height:370px;position:relative;box-shadow:0 10px 22px rgba(0,0,0,.45)}
 .ticket{background:#EAE5DC;color:#0B0B0B;margin:14px 14px 0;padding:10px 14px;border-radius:4px;font:700 17px "JetBrains Mono",monospace;display:flex;justify-content:space-between}
 .sello{position:absolute;right:-26px;top:-26px;width:132px;height:132px;border:6px solid #D62828;border-radius:50%;color:#D62828;display:grid;place-items:center;text-align:center;font:700 15px/1.25 "JetBrains Mono",monospace;transform:rotate(-14deg);background:rgba(11,11,11,.0)}
-.grano{position:absolute;left:0;top:0;width:1200px!important;height:630px!important;opacity:.06;box-shadow:none!important;pointer-events:none}
+.grano{position:absolute;left:0;top:0;width:1200px!important;height:630px!important;opacity:.035;box-shadow:none!important;pointer-events:none}
 </style></head><body>
 <div class="cinta"></div>
 <div class="izq">
@@ -117,7 +117,7 @@ const navegadores = [
   '/usr/bin/google-chrome', '/usr/bin/chromium',
 ];
 const nav = navegadores.find(existsSync);
-if (!nav) { console.log('✗ No encontré Chrome/Edge: og.png no se regeneró'); process.exit(1); }
+if (!nav) { console.log('✗ No encontré Chrome/Edge: og.jpg no se regeneró'); process.exit(1); }
 // Captura exacta de 1200x630 con el protocolo DevTools (Node 22+ trae WebSocket)
 const perfil = join(tmp, 'perfil');
 const chrome = spawn(nav, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0',
@@ -138,8 +138,8 @@ try {
   await cdp('Page.navigate', { url: pathToFileURL(ogHtml).href });
   for (let i = 0; i < 100 && !eventos.includes('Page.loadEventFired'); i++) await sleep(100);
   await cdp('Runtime.evaluate', { expression: 'document.fonts.ready.then(()=>new Promise(r=>setTimeout(r,300)))', awaitPromise: true });
-  const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 1200, height: 630, scale: 1 } });
-  writeFileSync(join(RAIZ, 'mvp', 'og.png'), Buffer.from(r.result.data, 'base64'));
+  const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 80, clip: { x: 0, y: 0, width: 1200, height: 630, scale: 1 } });
+  writeFileSync(join(RAIZ, 'mvp', 'og.jpg'), Buffer.from(r.result.data, 'base64'));
   ws.close();
-  console.log('✓ og.png');
+  console.log('✓ og.jpg');
 } finally { chrome.kill(); }
