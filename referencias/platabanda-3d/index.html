@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platabanda en 3D</title>
+<meta name="theme-color" content="#0B0B0B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;600;700&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<style>
+  /* Identidad Platabanda v1.1: asfalto, papel factura, rojo sello, naranja gavera, cian solo para EN VIVO.
+     Layout: la casa en 3D queda fija detrás; cada piso es una sección HTML con su ticket a un lado. */
+  :root {
+    --asf: #0B0B0B;
+    --papel: #EAE5DC;
+    --rojo: #D62828;
+    --bloque: #9E3B2B;
+    --gavera: #FF5500;
+    --cian: #6EE7F5;
+    --tinta: #1a1714;
+    --mut: #5b544b;
+    --display: "Anton", Impact, "Arial Narrow", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --body: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #d9b994; color: var(--tinta); font: 16px/1.55 var(--body); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  #pb-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+  .grain { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .07; mix-blend-mode: multiply;
+    background-image: radial-gradient(#000 .7px, transparent .8px); background-size: 3px 3px; }
+
+  /* barra superior */
+  header.top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 16px;
+    padding: 14px clamp(16px, 3vw, 32px); pointer-events: none; }
+  .brand { display: flex; align-items: baseline; gap: 10px; pointer-events: auto; text-decoration: none; color: var(--asf); }
+  .brand b { font: 400 clamp(26px, 3.2vw, 36px)/1 var(--display); letter-spacing: .04em; }
+  .proto { font: 600 10.5px/1 var(--mono); letter-spacing: .12em; background: var(--asf); color: var(--papel); padding: 5px 7px; border-radius: 3px; }
+  .top .sp { flex: 1; }
+  .clock { pointer-events: auto; display: flex; align-items: center; gap: 8px; font: 600 12px/1 var(--mono); color: var(--papel);
+    background: var(--asf); padding: 9px 12px; border-radius: 6px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+  .live { width: 8px; height: 8px; border-radius: 50%; background: var(--cian); box-shadow: 0 0 0 0 rgba(110,231,245,.7); animation: live 1.6s infinite; }
+  @keyframes live { 70% { box-shadow: 0 0 0 8px rgba(110,231,245,0); } 100% { box-shadow: 0 0 0 0 rgba(110,231,245,0); } }
+
+  /* ascensor: indicador de pisos */
+  nav.ascensor { position: fixed; right: clamp(12px, 2vw, 26px); top: 50%; transform: translateY(-50%); z-index: 20;
+    background: rgba(11,11,11,.86); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+  nav.ascensor span.h { font: 600 9px/1 var(--mono); color: #9a9389; letter-spacing: .14em; padding: 4px 8px 8px; border-bottom: 1px solid #2a2724; margin-bottom: 4px; }
+  nav.ascensor a { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none;
+    font: 600 11px/1 var(--mono); color: #b9b2a7; letter-spacing: .06em; padding: 8px; border-radius: 6px; }
+  nav.ascensor a i { width: 7px; height: 7px; border-radius: 50%; background: #4a4540; }
+  nav.ascensor a[aria-current="true"] { background: var(--rojo); color: var(--papel); }
+  nav.ascensor a[aria-current="true"] i { background: var(--papel); }
+  nav.ascensor a:focus-visible { outline: 2px solid var(--cian); outline-offset: 1px; }
+
+  /* pisos */
+  main { position: relative; z-index: 5; }
+  section.piso { min-height: 150vh; display: flex; align-items: center; padding: 110px clamp(16px, 4vw, 56px) 80px; }
+  section.piso[data-lado="der"] { justify-content: flex-end; padding-right: 170px; }
+  section.piso.hero { position: relative; min-height: 100vh; align-items: flex-start; padding-top: 16vh; }
+  section.piso.calle { min-height: 170vh; align-items: flex-end; padding-bottom: 48px; }
+
+  .hero-copy { max-width: 600px; background: var(--papel); padding: 24px 26px 26px; border-radius: 3px; transform: rotate(-1deg);
+    box-shadow: 0 22px 50px rgba(20,10,0,.35); border-top: 8px solid var(--asf); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 700 12px/1 var(--mono); letter-spacing: .12em; color: var(--papel); background: var(--asf); padding: 8px 10px; border-radius: 4px; }
+  h1.hero-t { font: 400 clamp(40px, 6.2vw, 80px)/.95 var(--display); text-transform: uppercase; color: var(--asf); margin: 18px 0 14px; letter-spacing: .01em; text-wrap: balance;
+ }
+  .hero-copy p.lead { font-size: 18px; max-width: 52ch; margin: 0 0 22px; color: #1d1915; font-weight: 500; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn { font: 700 14px/1 var(--mono); letter-spacing: .04em; text-decoration: none; padding: 14px 16px; border-radius: 6px; border: 2px solid var(--asf); cursor: pointer; }
+  .btn.prim { background: var(--rojo); color: var(--papel); border-color: var(--rojo); }
+  .btn.sec { background: var(--papel); color: var(--asf); }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:focus-visible { outline: 3px solid var(--cian); outline-offset: 2px; }
+  .hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); font: 700 11px/1 var(--mono); letter-spacing: .14em; color: var(--papel); background: var(--asf); padding: 9px 12px; border-radius: 99px; }
+
+  /* ticket de papel factura */
+  .ticket { position: relative; width: min(470px, 100%); background: var(--papel); color: var(--tinta); border-radius: 4px;
+    box-shadow: 0 18px 40px rgba(20,10,0,.35), 0 2px 0 rgba(0,0,0,.08); transform: rotate(-.6deg); }
+  section.piso[data-lado="der"] .ticket { transform: rotate(.5deg); }
+  .ticket::before { content: ""; display: block; height: 8px; border-radius: 4px 4px 0 0;
+    background: repeating-linear-gradient(-45deg, var(--asf) 0 7px, var(--rojo) 7px 14px); }
+  .ticket::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 8px;
+    background: radial-gradient(circle at 6px -1px, transparent 6px, var(--papel) 6.5px) 0 0 / 12px 8px repeat-x; }
+  .tk { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+  .tk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1.5px dashed rgba(26,23,20,.35); padding-bottom: 10px;
+    font: 700 11.5px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .tk-head .r { color: var(--rojo); }
+  .tk h2 { font: 400 clamp(32px, 4vw, 46px)/1 var(--display); text-transform: uppercase; margin: 0; letter-spacing: .01em; }
+  .tk p { margin: 0; color: #3a342d; max-width: 60ch; }
+  .lots { display: grid; gap: 12px; }
+  .lot { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; padding: 10px; background: #f3efe7; border: 1px solid rgba(26,23,20,.15); border-radius: 4px; }
+  .lot img { width: 96px; height: 96px; object-fit: cover; display: block; border-radius: 2px; box-shadow: 0 0 0 4px var(--gc, var(--gavera)); }
+  .lot .n { font: 700 10.5px/1.2 var(--mono); letter-spacing: .08em; color: var(--mut); text-transform: uppercase; }
+  .lot .t { font: 400 20px/1.05 var(--display); text-transform: uppercase; margin: 3px 0 4px; }
+  .lot .s { font-size: 12.5px; color: var(--mut); line-height: 1.35; }
+  .lot .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 10px; margin-top: 6px; font: 600 12px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+  .lot .amt { font: 400 22px/1 var(--display); letter-spacing: .02em; }
+  .lot a { color: var(--rojo); font: 700 12px/1 var(--mono); text-decoration: none; }
+  .lot a:hover { text-decoration: underline; }
+  .stamp { position: absolute; right: 16px; top: 34px; transform: rotate(9deg); border: 3px solid var(--rojo); color: var(--rojo); border-radius: 50%; width: 82px; height: 82px;
+    display: grid; place-items: center; text-align: center; font: 700 10px/1.15 var(--mono); letter-spacing: .06em; opacity: .85; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+  .steps li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; font-size: 14.5px; }
+  .steps li::before { counter-increment: s; content: counter(s, decimal-leading-zero); font: 700 12px/1.6 var(--mono); color: var(--papel); background: var(--asf); border-radius: 3px; text-align: center; }
+  .note { font: 600 11px/1.45 var(--mono); color: var(--mut); letter-spacing: .02em; }
+  .sub { font: 700 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--rojo); margin-top: 4px; }
+
+  /* el perro ladra */
+  #guau { position: fixed; z-index: 15; pointer-events: none; font: 400 22px/1 var(--display); letter-spacing: .04em; color: var(--asf);
+    background: var(--papel); border: 2.5px solid var(--asf); padding: 6px 10px 5px; border-radius: 4px; transform: translate(-50%, -100%) rotate(-6deg) scale(.6); opacity: 0;
+    transition: opacity .12s, transform .12s; box-shadow: 3px 3px 0 var(--asf); }
+  #guau.on { opacity: 1; transform: translate(-50%, -100%) rotate(-6deg) scale(1); }
+  #guau::after { content: ""; position: absolute; left: 14px; bottom: -10px; border: 8px solid transparent; border-top-color: var(--asf); border-bottom: 0; }
+
+  #cargando { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--asf); color: var(--papel); font: 700 13px/1 var(--mono); letter-spacing: .14em; transition: opacity .6s; }
+  #cargando.fuera { opacity: 0; pointer-events: none; }
+  body.no3d { background: linear-gradient(#93b8d2, #e9c9a4 55%, #9E3B2B 55%); background-attachment: fixed; }
+
+  @media (max-width: 760px) {
+    section.piso, section.piso[data-lado="der"] { justify-content: center; align-items: flex-start; padding: 100vh 14px 90px; min-height: 0; }
+    section.piso.calle { padding-top: 70vh; }
+    section.piso.hero { align-items: flex-start; padding: 84px 14px 0; min-height: 100vh; }
+    .hero-copy { padding: 18px 18px 20px; }
+    .hero-copy p.lead { font-size: 16px; }
+    nav.ascensor { top: auto; bottom: 12px; right: 50%; transform: translateX(50%); flex-direction: row; padding: 6px; }
+    nav.ascensor span.h { display: none; }
+    nav.ascensor a { padding: 8px 9px; }
+    nav.ascensor a b { display: none; }
+    .clock .lbl { display: none; }
+    .hint { bottom: 72px; }
+    .lot { grid-template-columns: 72px 1fr; }
+    .lot img { width: 72px; height: 72px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="pb-canvas" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div id="cargando" role="status">SUBIENDO A LA PLATABANDA…</div>
+<div id="guau" aria-hidden="true">¡GUAU!</div>
+
+<header class="top">
+  <a class="brand" href="#azotea" aria-label="Platabanda, inicio"><b>PLATABANDA</b><span class="proto">PROTOTIPO</span></a>
+  <span class="sp"></span>
+  <div class="clock" title="Datos de ejemplo"><span class="live" aria-hidden="true"></span><span class="lbl">DROP #01 CIERRA EN</span> <span id="reloj">01D 14H 32M 18S</span></div>
+</header>
+
+<nav class="ascensor" aria-label="Pisos de la casa">
+  <span class="h">NIVEL</span>
+  <a href="#azotea" data-ir="0"><b>AZOTEA</b><i></i></a>
+  <a href="#piso-3" data-ir="1"><b>P3 · SANS</b><i></i></a>
+  <a href="#piso-2" data-ir="2"><b>P2 · CUARZO</b><i></i></a>
+  <a href="#piso-1" data-ir="3"><b>P1 · INVITADOS</b><i></i></a>
+  <a href="#calle" data-ir="4"><b>PIE DE CALLE</b><i></i></a>
+</nav>
+
+<main>
+  <section class="piso hero" id="azotea" data-piso="0">
+    <div class="hero-copy">
+      <span class="eyebrow"><span class="live" aria-hidden="true"></span>EN VIVO · DROP #01</span>
+      <h1 class="hero-t">Arte emergente venezolano, a martillo.</h1>
+      <p class="lead">Subastas por Drops de obra original. Baja la casa piso por piso: cada piso es un artista y cada obra viene en su gavera.</p>
+      <div class="btns">
+        <a class="btn prim" href="#piso-3">Bajar al Drop ↓</a>
+        <a class="btn sec" href="https://arte-venezolano-git-demo-publica-fv-ai-group.vercel.app/" target="_blank" rel="noopener">Abrir el MVP ↗</a>
+      </div>
+    </div>
+    <span class="hint" aria-hidden="true">DESLIZA PARA BAJAR ↓</span>
+  </section>
+
+  <section class="piso" id="piso-3" data-piso="1" data-lado="izq">
+    <article class="ticket"><div class="tk">
+      <div class="tk-head"><span>Piso 3 · Lotes 01 y 02</span><span class="r">Artista fundador</span></div>
+      <h2>Sans</h2>
+      <p>Arquitectura popular de los cerros de Caracas: bloque rojo, techos de zinc y la luz de la tarde.</p>
+      <div class="lots" data-lotes="1,2"></div>
+    </div><div class="stamp" aria-hidden="true">ARTISTA<br>FUNDADOR</div></article>
+  </section>
+
+  <section class="piso" id="piso-2" data-piso="2" data-lado="der">
+    <article class="ticket"><div class="tk">
+      <div class="tk-head"><span>Piso 2 · Lotes 03 y 04</span><span class="r">Artista fundadora</span></div>
+      <h2>Cuarzo</h2>
+      <p>Noches de platabanda, antenas y tanques, con el lenguaje de los fanzines fotocopiados.</p>
+      <div class="lots" data-lotes="3,4"></div>
+    </div><div class="stamp" aria-hidden="true">ARTISTA<br>FUNDADORA</div></article>
+  </section>
+
+  <section class="piso" id="piso-1" data-piso="3" data-lado="izq">
+    <article class="ticket"><div class="tk">
+      <div class="tk-head"><span>Piso 1 · Lotes 05 y 06</span><span class="r">Invitados del Drop</span></div>
+      <h2>Invitados</h2>
+      <p>Escena emergente de Valencia y Maracay. Cada Drop suma artistas nuevos con curaduría.</p>
+      <div class="lots" data-lotes="5,6"></div>
+    </div></article>
+  </section>
+
+  <section class="piso calle" id="calle" data-piso="4" data-lado="izq">
+    <article class="ticket"><div class="tk">
+      <div class="tk-head"><span>Pie de calle</span><span class="r">Así funciona</span></div>
+      <h2>Aquí abajo se cierra el trato</h2>
+      <ol class="steps">
+        <li>Te registras con nombre y WhatsApp. Afuera solo se ve tu número de postor.</li>
+        <li>Pujas. Si alguien puja en los últimos 2 minutos, el cierre se alarga.</li>
+        <li>Si ganas, pagas en 48 horas. Platabanda guarda el pago hasta que recibes la obra.</li>
+        <li>La obra llega con su certificado, verificable por código en la web.</li>
+      </ol>
+      <p><b>Encargos:</b> pides una obra a medida y dejas el 50% de anticipo en custodia.</p>
+      <p><b>10% La Guaira:</b> de cada $100 vendidos, $10 van al programa. Cómo y con quién se anuncia antes del cierre.</p>
+      <p class="note">Prototipo: obras, precios, pujas y postores son de ejemplo. Respaldo tecnológico: F&amp;V AI Group.</p>
+    </div></article>
+  </section>
+</main>
+
+<script type="module">
+/* --- datos de ejemplo, iguales a los del MVP --- */
+const MVP = "https://arte-venezolano-git-demo-publica-fv-ai-group.vercel.app/";
+const LOTS = [
+  { n: 1, artist: "SANS", title: "Los techos del diablo", specs: "130 × 110 cm · Óleo y acrílico sobre lienzo", style: "sans_barrio", gc: "#FF5500", base: 900, bids: [[7, 1450]] },
+  { n: 2, artist: "SANS", title: "Rejas y luz de tarde", specs: "100 × 100 cm · Acrílico y esmalte sobre tela", style: "sans_rejas", gc: "#D62828", base: 700, bids: [[11, 1120]] },
+  { n: 3, artist: "CUARZO", title: "La noche de la platabanda", specs: "120 × 120 cm · Técnica mixta sobre lienzo", style: "cuarzo_noche", gc: "#2a3446", base: 800, bids: [[9, 1340]] },
+  { n: 4, artist: "CUARZO", title: "El grito en el bloque", specs: "95 × 95 cm · Serigrafía intervenida y óleo", style: "cuarzo_punk", gc: "#991B1B", base: 600, bids: [[15, 980]] },
+  { n: 5, artist: "V. ROJAS", title: "Estudio de concreto y óxido", specs: "90 × 90 cm · Pigmento industrial y acrílico", style: "invitado_concreto", gc: "#EA580C", base: 450, bids: [[4, 740]] },
+  { n: 6, artist: "K. MENDOZA", title: "Trópico en gavera", specs: "85 × 85 cm · Óleo sobre lino", style: "invitado_tropico", gc: "#B91C1C", base: 400, bids: [] },
+];
+const firma = (a) => a.charAt(0) + a.slice(1).toLowerCase();
+
+/* --- pinturas de ejemplo (mismo dibujo que el MVP) --- */
+function paint(style, sig) {
+  const S = 512, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d"); x.scale(S / 1024, S / 1024);
+  if (style === "sans_barrio") { const g = x.createLinearGradient(0, 0, 0, 440); g.addColorStop(0, "#1D4ED8"); g.addColorStop(1, "#6EE7F5"); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    x.fillStyle = "#15803D"; x.beginPath(); x.moveTo(0, 420); x.lineTo(280, 220); x.lineTo(620, 290); x.lineTo(1024, 190); x.lineTo(1024, 520); x.lineTo(0, 520); x.fill();
+    const p = ["#C2410C", "#EA580C", "#FACC15", "#2563EB", "#DC2626", "#F4F4F0", "#0D9488"];
+    for (let r = 0; r < 6; r++) for (let q = 0; q < 8; q++) { const bx = q * 144 + (r % 2) * 36 - 20, by = 370 + r * 104; x.fillStyle = p[(r * 7 + q * 3) % p.length]; x.fillRect(bx, by, 128, 116); x.strokeStyle = "#0B0B0B"; x.lineWidth = 6; x.strokeRect(bx, by, 128, 116); x.fillStyle = "#0B0B0B"; x.fillRect(bx + 24, by + 28, 28, 36); x.fillRect(bx + 72, by + 28, 28, 36); }
+  } else if (style === "sans_rejas") { x.fillStyle = "#F59E0B"; x.fillRect(0, 0, 1024, 1024); x.fillStyle = "#B45309"; x.beginPath(); x.moveTo(0, 0); x.lineTo(680, 0); x.lineTo(1024, 1024); x.lineTo(0, 1024); x.fill();
+    x.fillStyle = "#D62828"; x.fillRect(140, 140, 744, 744); x.strokeStyle = "#0B0B0B"; x.lineWidth = 20;
+    for (let i = 140; i <= 884; i += 92) { x.beginPath(); x.moveTo(i, 140); x.lineTo(i, 884); x.stroke(); }
+    for (let j = 220; j < 884; j += 164) { x.beginPath(); x.arc(512, j, 310, 0, Math.PI); x.stroke(); }
+  } else if (style === "cuarzo_noche") { x.fillStyle = "#090D16"; x.fillRect(0, 0, 1024, 1024); x.fillStyle = "#EAE5DC"; x.beginPath(); x.arc(760, 220, 116, 0, 7); x.fill(); x.fillStyle = "#090D16"; x.beginPath(); x.arc(710, 196, 104, 0, 7); x.fill();
+    [{ x: 40, w: 190, h: 540, c: "#1E1B4B" }, { x: 220, w: 220, h: 660, c: "#31102F" }, { x: 430, w: 180, h: 480, c: "#111827" }, { x: 600, w: 230, h: 620, c: "#1E293B" }, { x: 820, w: 170, h: 520, c: "#27122B" }].forEach((b, i) => { x.fillStyle = b.c; x.fillRect(b.x, 1024 - b.h, b.w, b.h);
+      for (let wy = 1024 - b.h + 48; wy < 960; wy += 72) for (let wx = b.x + 32; wx < b.x + b.w - 40; wx += 56) if ((wx + wy + i) % 3 === 0) { x.fillStyle = (wy % 2 === 0) ? "#6EE7F5" : "#D62828"; x.fillRect(wx, wy, 24, 32); } });
+  } else if (style === "cuarzo_punk") { x.fillStyle = "#EAE5DC"; x.fillRect(0, 0, 1024, 1024); x.fillStyle = "#D62828"; x.beginPath(); x.arc(512, 512, 370, 0, 7); x.fill();
+    x.fillStyle = "#0B0B0B"; x.beginPath(); x.ellipse(512, 530, 230, 300, 0, 0, 7); x.fill(); x.fillStyle = "#EAE5DC"; x.beginPath(); x.ellipse(512, 520, 190, 256, 0, 0, 7); x.fill();
+    x.fillStyle = "#0B0B0B"; x.fillRect(350, 430, 140, 68); x.fillRect(534, 430, 140, 68); x.fillRect(490, 448, 44, 20); x.beginPath(); x.ellipse(512, 650, 76, 84, 0, 0, 7); x.fill(); x.fillStyle = "#D62828"; x.fillRect(464, 630, 96, 44);
+  } else if (style === "invitado_concreto") { x.fillStyle = "#27272A"; x.fillRect(0, 0, 1024, 1024); x.fillStyle = "#EAE5DC"; x.fillRect(110, 110, 440, 804); x.fillStyle = "#FF5500"; x.beginPath(); x.arc(650, 512, 260, 0, 7); x.fill(); x.strokeStyle = "#6EE7F5"; x.lineWidth = 28; x.strokeRect(190, 190, 644, 644);
+  } else { x.fillStyle = "#064E3B"; x.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 14; i++) { x.fillStyle = i % 2 === 0 ? "#10B981" : "#FBBF24"; x.beginPath(); x.ellipse(512, 512, 420, 72, (i * Math.PI) / 7, 0, 7); x.fill(); } x.fillStyle = "#D62828"; x.fillRect(332, 332, 360, 360); }
+  x.fillStyle = "rgba(255,255,255,.92)"; x.font = "italic 700 52px Georgia, serif"; x.textAlign = "right"; x.fillText(sig, 980, 985);
+  return c;
+}
+
+const fmt = (v) => "$" + v.toLocaleString("es-VE");
+const pad = (n) => String(n).padStart(2, "0");
+const arts = LOTS.map((l) => ({ image: paint(l.style, firma(l.artist)), color: l.gc }));
+
+document.querySelectorAll("[data-lotes]").forEach((box) => {
+  box.innerHTML = box.dataset.lotes.split(",").map((n) => {
+    const l = LOTS[n - 1], b = l.bids[0];
+    const row = b ? `<span>PUJA LÍDER · POSTOR #${pad(b[0])}</span><span class="amt">${fmt(b[1])}</span>` : `<span>SIN PUJAS · PRECIO BASE</span><span class="amt">${fmt(l.base)}</span>`;
+    return `<div class="lot" style="--gc:${l.gc}">
+      <img src="${arts[n - 1].image.toDataURL("image/jpeg", .85)}" alt="${l.title}, de ${firma(l.artist)} (obra de ejemplo)" width="96" height="96">
+      <div><div class="n">Lote #${pad(l.n)} · ${l.artist}</div><div class="t">${l.title}</div><div class="s">${l.specs}</div>
+      <div class="row">${row}</div>
+      <div class="row"><a href="${MVP}#lote-${l.n}" target="_blank" rel="noopener">${b ? "Pujar en el MVP ↗" : "Ver en el MVP ↗"}</a></div></div></div>`;
+  }).join("");
+});
+
+/* --- reloj del Drop (de ejemplo) --- */
+const fin = Date.now() + ((1 * 86400) + (14 * 3600) + (32 * 60) + 18) * 1000;
+const reloj = document.getElementById("reloj");
+setInterval(() => { let s = Math.max(0, Math.round((fin - Date.now()) / 1000)); const d = Math.floor(s / 86400); s %= 86400; const h = Math.floor(s / 3600); s %= 3600; reloj.textContent = `${pad(d)}D ${pad(h)}H ${pad(Math.floor(s / 60))}M ${pad(s % 60)}S`; }, 1000);
+
+/* --- el scroll mueve la cámara --- */
+const pisos = [...document.querySelectorAll("[data-piso]")];
+const links = [...document.querySelectorAll("nav.ascensor a")];
+let anchors = [];
+function medir() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  anchors = pisos.map((s, i) => i === 0 ? 0 : Math.min(max, Math.max(0, s.offsetTop + (s.offsetHeight - innerHeight) / 2)));
+  anchors[anchors.length - 1] = max;
+}
+function progreso() {
+  const y = scrollY;
+  for (let i = 0; i < anchors.length - 1; i++) if (y < anchors[i + 1]) return i + Math.max(0, (y - anchors[i]) / (anchors[i + 1] - anchors[i]));
+  return anchors.length - 1;
+}
+function marcar(p) { const i = Math.round(p); links.forEach((a, k) => a.setAttribute("aria-current", String(k === i))); }
+
+const guau = document.getElementById("guau"); let guauT = 0;
+function ladra(e) {
+  if (!e.visible) return;
+  guau.style.left = (e.x * innerWidth) + "px"; guau.style.top = (e.y * innerHeight - 18) + "px";
+  guau.textContent = Math.random() > .5 ? "¡GUAU!" : "¡GUAU GUAU!";
+  guau.classList.add("on"); clearTimeout(guauT); guauT = setTimeout(() => guau.classList.remove("on"), 420);
+}
+
+let pb = null;
+try {
+  await Promise.race([Promise.all(["400 40px Anton", "400 40px 'Permanent Marker'", "700 20px 'JetBrains Mono'"].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]);
+  const { createPlatabanda } = await import("./platabanda3d.js");
+  pb = await createPlatabanda(document.getElementById("pb-canvas"), { artworks: arts, onBark: ladra });
+} catch (err) {
+  console.error(err); document.body.classList.add("no3d");
+}
+document.getElementById("cargando").classList.add("fuera");
+
+medir(); addEventListener("resize", medir);
+const onScroll = () => { const p = progreso(); if (pb) pb.setProgress(p); marcar(p); };
+addEventListener("scroll", onScroll, { passive: true });
+if (pb) pb.jump(progreso()); onScroll();
+window.__pb = pb;
+</script>
+</body>
+</html>

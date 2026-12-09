@@ -45,6 +45,8 @@ window.MARCA={
 <meta name="twitter:description" content="Subastas de arte emergente venezolano. Prototipo: obras, precios y pujas son de ejemplo.">
 <meta name="twitter:image" content="https://arte-venezolano-git-demo-publica-fv-ai-group.vercel.app/og.jpg">
 <!--META-FIN-->
+<!-- Recorrido 3D de inicio: Three.js va en mvp/3d (sin CDN); solo se descarga si se muestra la vista de inicio -->
+<script type="importmap">{ "imports": { "three": "./3d/three.module.min.js" } }</script>
 <meta name="claude:search" content="Prototipo navegable de una casa de subastas online de arte emergente venezolano con estética de obra gris: tickets de papel factura, gaveras plásticas y tinta roja. Permite ver los lotes de un Drop con cuenta regresiva, registrarse como postor anónimo, pujar con cierre extendido, ver el certificado y verificarlo por código. Incluye un panel interno con la economía del Drop.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -97,6 +99,106 @@ nav a:hover,nav a.on{color:var(--pap);background:rgba(234,229,220,.08)}
 .cinta span{display:inline-block;background:var(--asf);color:var(--pap);font:600 .72rem/1.4 "JetBrains Mono",monospace;letter-spacing:.03em;padding:3px 10px}
 .cinta b{background:var(--rojo);color:var(--pap);padding:0 5px;font-weight:700}
 </style>
+<style>
+/* ===== Recorrido 3D de inicio (referencias/platabanda-3d). El 3D es solo el fondo: todo el contenido es HTML. ===== */
+.cinta,main,footer{position:relative}
+.cinta,main,footer{z-index:5}
+#pb-fondo,#pb-canvas,.pb-grain,#guau,.pb-ascensor{display:none}
+body.v-inicio #pb-fondo,body.v-inicio .pb-grain{display:block}
+body.v-inicio.con3d #pb-canvas{display:block}
+body.v-inicio .pb-ascensor{display:flex}
+#pb-fondo{position:fixed;inset:0;z-index:0;background:linear-gradient(#93b8d2,#e9c9a4 55%,#9E3B2B 55%)}
+#pb-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity .6s}
+#pb-canvas.listo{opacity:1}
+.pb-grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.07;mix-blend-mode:multiply;background-image:radial-gradient(#000 .7px,transparent .8px);background-size:3px 3px}
+body.v-inicio footer{background:var(--asf);margin-top:0}
+/* el perro ladra */
+body.v-inicio #guau{display:block;position:fixed;z-index:15;pointer-events:none;font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.04em;color:var(--asf);background:var(--pap);border:2.5px solid var(--asf);padding:6px 10px 5px;border-radius:4px;transform:translate(-50%,-100%) rotate(-6deg) scale(.6);opacity:0;transition:opacity .12s,transform .12s;box-shadow:3px 3px 0 var(--asf)}
+body.v-inicio #guau.on{opacity:1;transform:translate(-50%,-100%) rotate(-6deg) scale(1)}
+#guau::after{content:"";position:absolute;left:14px;bottom:-10px;border:8px solid transparent;border-top-color:var(--asf);border-bottom:0}
+/* ascensor: indicador de pisos */
+.pb-ascensor{position:fixed;right:clamp(12px,2vw,26px);top:50%;transform:translateY(-50%);z-index:20;background:rgba(11,11,11,.86);border-radius:10px;padding:8px;flex-direction:column;gap:2px}
+.pb-ascensor .h{font:600 9px/1 "JetBrains Mono",monospace;color:#9a9389;letter-spacing:.14em;padding:4px 8px 8px;border-bottom:1px solid #2a2724;margin-bottom:4px}
+.pb-ascensor button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;min-width:44px;background:none;border:0;font:600 11px/1 "JetBrains Mono",monospace;color:#b9b2a7;letter-spacing:.06em;padding:8px;border-radius:6px;text-align:left}
+.pb-ascensor button i{width:7px;height:7px;border-radius:50%;background:#4a4540;flex:none}
+.pb-ascensor button[aria-current="true"]{background:var(--rojo);color:var(--pap)}
+.pb-ascensor button[aria-current="true"] i{background:var(--pap)}
+/* pisos */
+.pb-piso{min-height:150vh;display:flex;align-items:center;padding:110px clamp(16px,4vw,56px) 80px;color:#1a1714}
+.pb-piso[data-lado="der"]{justify-content:flex-end;padding-right:170px}
+.pb-piso.pb-hero{position:relative;min-height:100vh;align-items:flex-start;padding-top:12vh}
+.pb-piso.pb-calle{min-height:170vh;align-items:flex-end;padding-bottom:48px}
+.pb-hero-copy{max-width:620px;background:var(--pap);padding:24px 26px 26px;border-radius:3px;transform:rotate(-1deg);box-shadow:0 22px 50px rgba(20,10,0,.35);border-top:8px solid var(--asf)}
+.pb-eyebrow{display:inline-flex;align-items:center;gap:8px;font:700 12px/1 "JetBrains Mono",monospace;letter-spacing:.12em;color:var(--pap);background:var(--asf);padding:8px 10px;border-radius:4px}
+.pb-live{width:8px;height:8px;border-radius:50%;background:var(--cian);animation:pbLive 1.6s infinite}
+@keyframes pbLive{0%{box-shadow:0 0 0 0 rgba(110,231,245,.7)}70%{box-shadow:0 0 0 8px rgba(110,231,245,0)}100%{box-shadow:0 0 0 0 rgba(110,231,245,0)}}
+.pb-hero-copy h1{font-size:clamp(40px,6.2vw,80px);line-height:.95;text-transform:uppercase;color:var(--asf);margin:18px 0 14px;text-wrap:balance}
+.pb-hero-copy .lead{font-size:18px;max-width:52ch;margin:0 0 6px;color:#1d1915;font-weight:500}
+.pb-hero-copy .clockbig div{background:var(--asf);color:var(--pap)}
+.pb-hero-copy .b-line{color:var(--asf);border-color:var(--asf)}
+.pb-hero-copy .pb-nota{font:600 11.5px/1.45 "JetBrains Mono",monospace;color:#5b544b;margin:14px 0 0}
+.pb-hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;color:var(--pap);background:var(--asf);padding:9px 12px;border-radius:99px;white-space:nowrap}
+/* ticket de papel factura */
+.pb-ticket{position:relative;width:min(470px,100%);background:var(--pap);color:#1a1714;border-radius:4px;box-shadow:0 18px 40px rgba(20,10,0,.35),0 2px 0 rgba(0,0,0,.08);transform:rotate(-.6deg)}
+.pb-piso[data-lado="der"] .pb-ticket{transform:rotate(.5deg)}
+.pb-ticket::before{content:"";display:block;height:8px;border-radius:4px 4px 0 0;background:repeating-linear-gradient(-45deg,var(--asf) 0 7px,var(--rojo) 7px 14px)}
+.pb-ticket::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:8px;background:radial-gradient(circle at 6px -1px,transparent 6px,var(--pap) 6.5px) 0 0/12px 8px repeat-x}
+.pb-tk{padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.pb-tk-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-bottom:1.5px dashed rgba(26,23,20,.35);padding-bottom:10px;font:700 11.5px/1.3 "JetBrains Mono",monospace;letter-spacing:.08em;text-transform:uppercase}
+.pb-tk-head .r{color:var(--rojo)}
+.pb-tk h2{font:400 clamp(32px,4vw,46px)/1 Anton,Impact,sans-serif;text-transform:uppercase;margin:0;letter-spacing:.01em}
+.pb-tk p{margin:0;color:#3a342d;max-width:60ch}
+.pb-lots{display:grid;gap:12px}
+.pb-lot{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;padding:10px;background:#f3efe7;border:1px solid rgba(26,23,20,.15);border-radius:4px}
+.pb-lot img{width:96px;height:96px;object-fit:cover;display:block;border-radius:2px;box-shadow:0 0 0 4px var(--gc,var(--gav))}
+.pb-lot .n{font:700 10.5px/1.2 "JetBrains Mono",monospace;letter-spacing:.08em;color:#5b544b;text-transform:uppercase}
+.pb-lot .t{font:400 20px/1.05 Anton,Impact,sans-serif;text-transform:uppercase;margin:3px 0 4px}
+.pb-lot .s{font-size:12.5px;color:#5b544b;line-height:1.35}
+.pb-lot .rw{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 10px;margin-top:6px;font:600 12px/1.2 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.pb-lot .amt{font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.02em}
+.pb-lot a{display:inline-flex;align-items:center;min-height:44px;color:var(--rojo);font:700 12px/1 "JetBrains Mono",monospace;text-decoration:none}
+.pb-lot a:hover{text-decoration:underline}
+.pb-stamp{position:absolute;right:16px;top:34px;transform:rotate(9deg);border:3px solid var(--rojo);color:var(--rojo);border-radius:50%;width:82px;height:82px;display:grid;place-items:center;text-align:center;font:700 10px/1.15 "JetBrains Mono",monospace;letter-spacing:.06em;opacity:.85}
+.pb-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.pb-steps li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:14.5px}
+.pb-steps li::before{counter-increment:s;content:counter(s,decimal-leading-zero);font:700 12px/1.6 "JetBrains Mono",monospace;color:var(--pap);background:var(--asf);border-radius:3px;text-align:center}
+.pb-tk .pb-nota{font:600 11px/1.45 "JetBrains Mono",monospace;color:#5b544b;letter-spacing:.02em}
+.pb-tk .b-rojo{align-self:flex-start}
+.pb-hero-copy :focus-visible,.pb-ticket :focus-visible{outline:3px solid var(--asf);outline-offset:2px}
+.pb-tk-head .r,.pb-lot a{color:var(--ladr)}
+@media (max-width:760px){
+ .pb-piso,.pb-piso[data-lado="der"]{justify-content:center;align-items:flex-start;padding:100vh 14px 90px;min-height:0}
+ .pb-piso.pb-calle{padding-top:70vh;padding-bottom:96px}
+ body.v-inicio footer{padding-bottom:96px}
+ .pb-piso.pb-hero{align-items:flex-start;padding:28px 14px 0;min-height:100vh}
+ .pb-hero-copy{padding:18px 18px 20px}
+ .pb-hero-copy .lead{font-size:16px}
+ .pb-ascensor{top:auto;bottom:12px;right:50%;transform:translateX(50%);flex-direction:row;padding:6px}
+ .pb-ascensor .h,.pb-ascensor button b{display:none}
+ .pb-ascensor button{justify-content:center;padding:8px}
+ .pb-hint{bottom:72px}
+ .pb-lot{grid-template-columns:72px 1fr}
+ .pb-lot img{width:72px;height:72px}
+ .pb-stamp{width:62px;height:62px;top:-16px;right:6px;font-size:7.5px;background:var(--pap)}
+}
+/* Plan B (sin WebGL o celular de gama baja): fondo fijo y pisos compactos, todo legible */
+body.no3d .pb-piso,body.no3d .pb-piso[data-lado="der"]{min-height:0;padding-top:48px;padding-bottom:48px}
+body.no3d .pb-piso.pb-hero{min-height:0;padding-bottom:70px}
+body.no3d .pb-piso.pb-calle{padding-bottom:110px}
+@media (max-width:760px){body.no3d .pb-hint{display:none}}
+</style>
+<div id="pb-fondo" aria-hidden="true"></div>
+<canvas id="pb-canvas" aria-hidden="true"></canvas>
+<div class="pb-grain" aria-hidden="true"></div>
+<div id="guau" aria-hidden="true">¡GUAU!</div>
+<div class="pb-ascensor" role="navigation" aria-label="Pisos de la casa">
+  <span class="h">NIVEL</span>
+  <button type="button" data-ir="0" aria-label="Azotea"><b>AZOTEA</b><i></i></button>
+  <button type="button" data-ir="1" aria-label="Piso 3, Sans"><b>P3 · SANS</b><i></i></button>
+  <button type="button" data-ir="2" aria-label="Piso 2, Cuarzo"><b>P2 · CUARZO</b><i></i></button>
+  <button type="button" data-ir="3" aria-label="Piso 1, Invitados"><b>P1 · INVITADOS</b><i></i></button>
+  <button type="button" data-ir="4" aria-label="Pie de calle"><b>PIE DE CALLE</b><i></i></button>
+</div>
 <div class="cinta" role="note"><span><b>PROTOTIPO</b> · Obras, precios y pujas son de ejemplo · No envíes datos reales</span></div>
 <header><div class="bar">
   <a class="brand" href="#inicio" id="marcaLink">
@@ -356,19 +458,42 @@ function lotCard(l){const t=l.end-Date.now();
   <div class="t3"><span><span style="font-size:.65rem;opacity:.7">${l.bids.length?'PUJA ACTUAL':'PRECIO BASE'}</span><br><span class="amt">${usd(actual(l))}</span></span>
   <span style="text-align:right;font-size:.7rem">${l.bids.length} pujas<br><b data-cd="${l.n}">${fmt(t)}</b></span></div></div></button>`;}
 
-function vInicio(){const l=LOTS[0];const t=left(T0-Date.now())||{d:0,h:0,m:0,s:0};
-  return `<section class="wrap"><div class="hero"><div>
-   <span class="tag t-rojo">DROP #01</span> <span class="tag t-cian">● EN VIVO</span>
-   <h1 class="disp">ARTE EMERGENTE VENEZOLANO, A MARTILLO.</h1>
-   <p>Seis obras originales, una sola noche de cierre. Pujas con tu número de postor, pagas a ${esc(M.nombre)} y le pagamos al artista cuando la obra llega a tus manos.</p>
+/* Inicio = recorrido por la casa: azotea → P3 Sans → P2 Cuarzo → P1 Invitados → pie de calle.
+   Los pisos salen de ARTISTS y LOTS; el 3D (mvp/3d) es solo el fondo. */
+const PASOS=[['Regístrate','Recibes tu paleta anónima: POSTOR #XX.'],['Puja','Incrementos fijos por tramo de precio. Ves quién va ganando, nunca su nombre.'],['Gana y paga','Tienes '+R.horasPago+' h. Pago Móvil, transferencia, Zelle o USDT.'],['Recibe','Entrega en Caracas, Valencia y Maracay con certificado en papel factura y tinta roja.'],['Se libera','Con tu confirmación de entrega le pagamos al artista.']];
+function pbLote(l){const b=l.bids[0],t=l.end-Date.now();
+  return `<div class="pb-lot" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)}, de ${esc(l.artist)} (obra de ejemplo)" width="96" height="96">
+   <div><div class="n">Lote #${pad(l.n)} · ${esc(l.artist)}</div><div class="t">${esc(l.title)}</div><div class="s">${esc(l.specs)}</div>
+   <div class="rw">${b?`<span>PUJA LÍDER · POSTOR #${pad(b.p)}</span><span class="amt">${usd(b.v)}</span>`:`<span>${t>0?'SIN PUJAS · PRECIO BASE':esc(l.estado.toUpperCase())}</span><span class="amt">${usd(l.base)}</span>`}</div>
+   <div class="rw"><span>${t>0?'CIERRA EN':'ESTADO'} <b data-cd="${l.n}">${fmt(t)}</b></span><a href="#lote-${l.n}">${t>0?(b?'Pujar →':'Ver y pujar →'):'Ver lote →'}</a></div></div></div>`;}
+function pbPiso(a,i){const pisoN=3-i,lado=i%2?'der':'izq',fund=a.n!=='Invitados';
+  return `<section class="pb-piso" id="${i===0?'lotes':'piso-'+pisoN}" data-piso="${i+1}" data-lado="${lado}" aria-label="Piso ${pisoN}: ${esc(a.n)}">
+   <article class="pb-ticket"><div class="pb-tk">
+    <div class="pb-tk-head"><span>Piso ${pisoN} · Lotes ${a.lotes.map(pad).join(' y ')}</span><span class="r">${esc(fund?a.rol:'Invitados del Drop')}</span></div>
+    <h2>${esc(a.n)}</h2><p>${esc(a.bio)}${fund?'':' '+esc(a.real)+' (perfiles de ejemplo).'}</p>
+    <div class="pb-lots">${a.lotes.map(n=>pbLote(LOTS[n-1])).join('')}</div>
+   </div>${fund?`<div class="pb-stamp" aria-hidden="true">${esc(a.rol.toUpperCase()).replace(' ','<br>')}</div>`:''}</article></section>`;}
+function vInicio(){const t=left(T0-Date.now())||{d:0,h:0,m:0,s:0};
+  return `<div class="pb-casa">
+  <section class="pb-piso pb-hero" id="azotea" data-piso="0"><div class="pb-hero-copy">
+   <span class="pb-eyebrow"><span class="pb-live" aria-hidden="true"></span>EN VIVO · DROP #01</span>
+   <h1 class="disp">Arte emergente venezolano, a martillo.</h1>
+   <p class="lead">Seis obras originales, una sola noche de cierre. Baja la casa piso por piso: cada piso es un artista y cada obra viene en su gavera. Pujas con tu número de postor, pagas a ${esc(M.nombre)} y le pagamos al artista cuando la obra llega a tus manos.</p>
    <div class="clockbig" aria-label="Tiempo para el cierre del primer lote"><div><b id="hd">${pad(t.d)}</b><span>DÍAS</span></div><div><b id="hh">${pad(t.h)}</b><span>HORAS</span></div><div><b id="hm">${pad(t.m)}</b><span>MIN</span></div><div><b id="hs">${pad(t.s)}</b><span>SEG</span></div></div>
-   <div class="row"><a class="btn b-rojo" href="#lotes">Ver los 6 lotes</a><a class="btn b-line" href="#como-funciona">Cómo funciona</a></div>
-   <p class="note" style="margin-top:14px">Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos. Una puja en los últimos ${R.antiSnipingMin} minutos extiende el cierre.</p>
-  </div><div class="gavera" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)}"></div></div>
-  <h2 class="sec" id="lotes">LOTES DEL DROP #01</h2><p class="sub">Toca un lote para ver la ficha, el certificado y pujar.</p>
-  <div class="lots">${LOTS.map(lotCard).join('')}</div>
-  <h2 class="sec">ASÍ DE SIMPLE</h2>
-  <div class="steps">${[['Regístrate','Recibes tu paleta anónima: POSTOR #XX.'],['Puja','Incrementos fijos por tramo de precio. Ves quién va ganando, nunca su nombre.'],['Gana y paga','Tienes '+R.horasPago+' h. Pago Móvil, transferencia, Zelle o USDT.'],['Recibe','Entrega en Caracas, Valencia y Maracay con certificado en papel factura y tinta roja.'],['Se libera','Con tu confirmación de entrega le pagamos al artista.']].map((s,i)=>`<div class="step"><b>0${i+1}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div></section>`;}
+   <div class="row"><a class="btn b-rojo" href="#lotes" data-ir="1">Bajar al Drop ↓</a><a class="btn b-line" href="#como-funciona">Cómo funciona</a></div>
+   <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo. Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos; una puja en los últimos ${R.antiSnipingMin} minutos extiende el cierre.</p>
+  </div><span class="pb-hint" aria-hidden="true">DESLIZA PARA BAJAR ↓</span></section>
+  ${ARTISTS.map(pbPiso).join('')}
+  <section class="pb-piso pb-calle" id="calle" data-piso="4" data-lado="izq" aria-label="Pie de calle: así funciona">
+   <article class="pb-ticket"><div class="pb-tk">
+    <div class="pb-tk-head"><span>Pie de calle</span><span class="r">Así funciona</span></div>
+    <h2>Aquí abajo se cierra el trato</h2>
+    <ol class="pb-steps">${PASOS.map(s=>`<li><span><b>${s[0]}.</b> ${s[1]}</span></li>`).join('')}</ol>
+    <p><b>Encargos:</b> pides una obra a medida y dejas el 50% de anticipo en custodia.</p>
+    <p><b>10% La Guaira:</b> de cada $100 vendidos, $10 van al programa. El mecanismo se anuncia antes del cierre.</p>
+    <a class="btn b-rojo" href="#como-funciona">Ver todas las reglas</a>
+    <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo.</p>
+   </div></article></section></div>`;}
 
 function vLote(n,side){const l=LOTS.find(x=>x.n===+n);if(!l)return vInicio();const t=l.end-Date.now();const sp=guairaSplit(minNext(l));const inc=incremento(actual(l));
   const mine=ME&&l.bids.length&&l.bids[0].p===ME.p;
@@ -487,6 +612,69 @@ window.cerrarTodo=()=>{LOTS.forEach(l=>{l.end=Date.now()-1;if(l.estado==='En sub
   <p class="note">Te escribimos por WhatsApp con los datos de pago (Pago Móvil, transferencia, Zelle o USDT). ${esc(M.nombre)} guarda el dinero hasta que confirmes la entrega.</p><button class="btn b-rojo" onclick="closeModal()">Entendido</button></div>`);}
  else toast('DROP #01 CERRADO','Los lotes con pujas quedan adjudicados al postor líder.');};
 
+/* ================= Recorrido 3D de inicio =================
+   El motor (mvp/3d/platabanda3d.js) va copiado tal cual de referencias/platabanda-3d.
+   Se crea UNA sola escena, la primera vez que se muestra el inicio; fuera del inicio se pausa y se oculta.
+   Plan B: sin WebGL o en celulares de gama baja no se descarga el 3D (fondo fijo, todo legible).
+   Para probar: ?3d=0 fuerza el plan B y ?3d=1 fuerza el 3D. */
+const casa=(()=>{
+  const body=document.body,canvas=$('#pb-canvas'),guau=$('#guau');
+  const botones=[...document.querySelectorAll('.pb-ascensor [data-ir]')];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let pb=null,estado='nuevo',activa=false,anchors=[0];
+  function puede3D(){
+    const q=new URLSearchParams(location.search).get('3d');if(q==='0')return false;if(q==='1')return true;
+    const n=navigator.hardwareConcurrency,m=navigator.deviceMemory;
+    if((n&&n<=4)||(m&&m<=2))return false;
+    try{const c=document.createElement('canvas');return !!(window.WebGL2RenderingContext&&c.getContext('webgl2'));}catch(e){return false;}
+  }
+  // Pausa sin tocar el motor: el motor se detiene cuando document.hidden es true (evento visibilitychange).
+  function pausar(p){
+    if(!pb)return;
+    if(p)Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}); else delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+  function pisos(){return [...document.querySelectorAll('#app .pb-casa [data-piso]')];}
+  function medir(){const ps=pisos();if(!ps.length)return;const max=document.documentElement.scrollHeight-innerHeight;
+    anchors=ps.map((s,i)=>{if(!i)return 0;const r=s.getBoundingClientRect(),top=r.top+scrollY;return Math.min(max,Math.max(0,top+(r.height-innerHeight)/2));});
+    anchors[anchors.length-1]=max;}
+  function progreso(){const y=scrollY;for(let i=0;i<anchors.length-1;i++)if(y<anchors[i+1])return i+Math.max(0,(y-anchors[i])/((anchors[i+1]-anchors[i])||1));return anchors.length-1;}
+  function marcar(p){const i=Math.round(p);botones.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));}
+  function onScroll(){if(!activa)return;const p=progreso();if(pb)pb.setProgress(p);marcar(p);}
+  function irA(i){medir();scrollTo({top:anchors[i]||0,behavior:reduce?'auto':'smooth'});}
+  botones.forEach(b=>b.addEventListener('click',()=>irA(+b.dataset.ir)));
+  $('#app').addEventListener('click',e=>{const a=e.target.closest('.pb-casa a[data-ir]');if(a){e.preventDefault();irA(+a.dataset.ir);}});
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',()=>{if(activa){medir();onScroll();}});
+  document.fonts.ready.then(()=>{if(activa){medir();onScroll();}});
+  let guauT=0;
+  function ladra(e){if(!activa||!e.visible)return;guau.style.left=(e.x*innerWidth)+'px';guau.style.top=(e.y*innerHeight-18)+'px';
+    guau.textContent=Math.random()>.5?'¡GUAU!':'¡GUAU GUAU!';guau.classList.add('on');clearTimeout(guauT);guauT=setTimeout(()=>guau.classList.remove('on'),420);}
+  async function cargar(){
+    estado='cargando';
+    try{
+      // Fuente de los letreros pintados dentro de la escena (igual que la demo aprobada); solo se pide si hay 3D.
+      const fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap';await new Promise(r=>{fl.onload=fl.onerror=r;document.head.appendChild(fl);});
+      await Promise.race([Promise.all(['400 40px Anton',"400 40px 'Permanent Marker'",'700 20px "JetBrains Mono"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]);
+      // Las obras salen de LOTS y de la misma función paint() del MVP.
+      const artworks=await Promise.all(LOTS.map(async l=>{const im=new Image();im.src=img(l);await im.decode();return{image:im,color:l.gc};}));
+      const {createPlatabanda}=await import('./3d/platabanda3d.js');
+      pb=await createPlatabanda(canvas,{artworks,onBark:ladra});
+      estado='listo';body.classList.add('con3d');canvas.classList.add('listo');
+      if(activa){medir();pb.jump(progreso());onScroll();} else pausar(true);
+    }catch(err){console.warn('Recorrido 3D no disponible; se muestra el fondo fijo.',err);estado='no3d';body.classList.add('no3d');body.classList.remove('con3d');if(activa){medir();onScroll();}}
+  }
+  // La llama render() después de pintar cada vista.
+  function vista(esInicio,h){
+    const antes=activa;activa=esInicio;body.classList.toggle('v-inicio',esInicio);
+    if(!esInicio){guau.classList.remove('on');if(antes&&estado==='listo')pausar(true);return;}
+    if(estado==='nuevo'){if(puede3D())cargar();else{estado='no3d';body.classList.add('no3d');}}
+    else if(estado==='listo'&&!antes)pausar(false);
+    requestAnimationFrame(()=>{medir();if(h==='lotes')scrollTo({top:anchors[1]||0});if(pb&&!antes)pb.jump(progreso());onScroll();});
+  }
+  return{vista};
+})();
+
 /* ================= Router (hash simple) ================= */
 let SIDE='obra',VQ='';
 window.setSide=s=>{SIDE=s;render();}; window.setVQ=q=>{VQ=q;render();}; // los onclick del HTML no ven variables del bloque
@@ -496,7 +684,7 @@ function render(){const h=location.hash.slice(1)||'inicio';const [p,id]=h.split(
  else if(h==='la-guaira')v=vGuaira(); else if(h==='encargos')v=vEncargos(); else if(h==='verificar')v=vVerificar(VQ); else if(h==='artistas-postular')v=vPostular(); else if(h==='panel')v=vPanel(); else v=vInicio();
  $('#app').innerHTML=v; if(h==='artistas-postular'){$('#calcf').addEventListener('input',calc);calc();}
  if(h==='encargos'){const f=$('#encf');f.addEventListener('input',estEnc);estEnc();f.onsubmit=sendEnc;}
- if(h==='lotes')document.getElementById('lotes')?.scrollIntoView();}
+ casa.vista(!!$('#app .pb-casa'),h);}
 window.render=render;
 window.addEventListener('hashchange',()=>{SIDE='obra';render();if(location.hash!=='#lotes')scrollTo(0,0);});
 setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(el=>{const l=LOTS.find(x=>x.n===+el.dataset.cd);el.textContent=fmt(l.end-Date.now());});

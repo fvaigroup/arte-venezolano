@@ -8,6 +8,8 @@ El material de negocio (decisiones, ideas, marca, artistas) está en `brain-rica
 |---|---|
 | `mvp/index.html` | MVP 2D navegable (2026-12-09), en un solo archivo. Se abre con doble clic. Datos de ejemplo; nada se guarda |
 | `mvp/og.jpg`, `mvp/favicon.svg` | Vista previa para WhatsApp (1200x630, JPEG < 300 KB para WhatsApp) y favicon del Zamuro. Se generan con `herramientas/marca.mjs` |
+| `mvp/3d/` | Recorrido 3D de la vista de inicio: `platabanda3d.js` (motor, copia exacta de `referencias/platabanda-3d`, no se edita) y `three.module.min.js` (Three.js r160, sin CDN). Sin WebGL o en equipos de ≤4 núcleos / ≤2 GB se muestra un fondo fijo. Para probar: `?3d=1` fuerza el 3D y `?3d=0` el fondo fijo |
+| `referencias/platabanda-3d/` | Prototipo 3D aprobado (fuente del motor) |
 | `herramientas/marca.mjs` | Aplica la marca: regenera título, meta etiquetas, favicon y og.jpg desde el objeto `MARCA` |
 
 ## Demo pública (Vercel)
