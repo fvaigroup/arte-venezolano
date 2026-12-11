@@ -195,7 +195,7 @@ body.no3d .pb-piso.pb-calle{padding-bottom:110px}
 <div id="guau" aria-hidden="true">¡GUAU!</div>
 <div class="pb-ascensor" role="navigation" aria-label="Pisos de la casa">
   <span class="h">NIVEL</span>
-  <button type="button" data-ir="0" aria-label="Azotea"><b>AZOTEA</b><i></i></button>
+  <button type="button" data-ir="0" aria-label="Platabanda"><b>PLATABANDA</b><i></i></button>
   <button type="button" data-ir="1" aria-label="Piso 3, Sans"><b>P3 · SANS</b><i></i></button>
   <button type="button" data-ir="2" aria-label="Piso 2, Cuarzo"><b>P2 · CUARZO</b><i></i></button>
   <button type="button" data-ir="3" aria-label="Piso 1, Invitados"><b>P1 · INVITADOS</b><i></i></button>
@@ -460,7 +460,7 @@ function lotCard(l){const t=l.end-Date.now();
   <div class="t3"><span><span style="font-size:.65rem;opacity:.7">${l.bids.length?'PUJA ACTUAL':'PRECIO BASE'}</span><br><span class="amt">${usd(actual(l))}</span></span>
   <span style="text-align:right;font-size:.7rem">${l.bids.length} pujas<br><b data-cd="${l.n}">${fmt(t)}</b></span></div></div></button>`;}
 
-/* Inicio = recorrido por la casa: azotea → P3 Sans → P2 Cuarzo → P1 Invitados → pie de calle.
+/* Inicio = recorrido por la casa: platabanda → P3 Sans → P2 Cuarzo → P1 Invitados → pie de calle.
    Los pisos salen de ARTISTS y LOTS; el 3D (mvp/3d) es solo el fondo. */
 const PASOS=[['Regístrate','Recibes tu paleta anónima: POSTOR #XX.'],['Puja','Incrementos fijos por tramo de precio. Ves quién va ganando, nunca su nombre.'],['Gana y paga','Tienes '+R.horasPago+' h. Pago Móvil, transferencia, Zelle o USDT.'],['Recibe','Entrega en Caracas, Valencia y Maracay con certificado en papel factura y tinta roja.'],['Se libera','Con tu confirmación de entrega le pagamos al artista.']];
 function pbLote(l){const b=l.bids[0],t=l.end-Date.now();
@@ -477,7 +477,7 @@ function pbPiso(a,i){const pisoN=3-i,lado=i%2?'der':'izq',fund=a.n!=='Invitados'
    </div>${fund?`<div class="pb-stamp" aria-hidden="true">${esc(a.rol.toUpperCase()).replace(' ','<br>')}</div>`:''}</article></section>`;}
 function vInicio(){const t=left(T0-Date.now())||{d:0,h:0,m:0,s:0};
   return `<div class="pb-casa">
-  <section class="pb-piso pb-hero" id="azotea" data-piso="0"><div class="pb-hero-copy">
+  <section class="pb-piso pb-hero" id="platabanda" data-piso="0"><div class="pb-hero-copy">
    <span class="pb-eyebrow"><span class="pb-live" aria-hidden="true"></span>EN VIVO · DROP #01</span>
    <h1 class="disp">Arte emergente venezolano, a martillo.</h1>
    <p class="lead">Seis obras originales, una sola noche de cierre. Baja la casa piso por piso: cada piso es un artista y cada obra viene en su gavera. Pujas con tu número de postor, pagas a ${esc(M.nombre)} y le pagamos al artista cuando la obra llega a tus manos.</p>
