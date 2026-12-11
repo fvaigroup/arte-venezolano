@@ -74,7 +74,7 @@ button{cursor:pointer}
 
 <style>
 header{position:sticky;top:0;z-index:20;background:rgba(11,11,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;gap:14px;padding:12px max(4vw,16px);max-width:1240px;margin:0 auto;flex-wrap:wrap}
+.bar{display:flex;align-items:center;gap:14px;padding:12px max(4vw,16px);max-width:1440px;margin:0 auto;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--pap)}
 .brand svg{width:34px;height:34px;fill:var(--pap)}
 .brand b{font-size:1.6rem;line-height:1}
@@ -92,6 +92,7 @@ nav a:hover,nav a.on{color:var(--pap);background:rgba(234,229,220,.08)}
 @keyframes pulse{50%{opacity:.35;transform:scale(1.3)}}
 .paleta{border:1px solid var(--line);background:transparent;color:var(--pap);padding:7px 11px;border-radius:8px;font-size:.8rem}
 .paleta.ok{border-color:var(--cian);color:var(--cian)}
+@media (max-width:480px){.live{display:none}} /* en celular el reloj grande ya está en cada vista; así el header cabe en dos filas */
 </style>
 <style>
 /* Cinta de precaución: avisa que es un prototipo */
@@ -100,23 +101,23 @@ nav a:hover,nav a.on{color:var(--pap);background:rgba(234,229,220,.08)}
 .cinta b{background:var(--rojo);color:var(--pap);padding:0 5px;font-weight:700}
 </style>
 <style>
-/* ===== Recorrido 3D de inicio (referencias/platabanda-3d). El 3D es solo el fondo: todo el contenido es HTML. ===== */
+/* ===== Casa de los artistas (#artistas): recorrido 3D de referencias/platabanda-3d. El 3D es solo el fondo: todo el contenido es HTML. ===== */
 .cinta,main,footer{position:relative}
 .cinta,main,footer{z-index:5}
 #pb-fondo,#pb-canvas,.pb-grain,#guau,.pb-ascensor{display:none}
-body.v-inicio #pb-fondo,body.v-inicio .pb-grain{display:block}
-body.v-inicio.con3d #pb-canvas{display:block}
-body.v-inicio .pb-ascensor{display:flex}
+body.v-casa #pb-fondo,body.v-casa .pb-grain{display:block}
+body.v-casa.con3d #pb-canvas{display:block}
+body.v-casa .pb-ascensor{display:flex}
 #pb-fondo{position:fixed;inset:0;z-index:0;background:linear-gradient(#93b8d2,#e9c9a4 55%,#9E3B2B 55%)}
 body.no3d #pb-fondo{background:#9fb9cf url(3d/fondo-escritorio.jpg) center/cover no-repeat}
 @media (max-aspect-ratio:1/1){body.no3d #pb-fondo{background-image:url(3d/fondo-movil.jpg)}}
 #pb-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity .6s}
 #pb-canvas.listo{opacity:1}
 .pb-grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.07;mix-blend-mode:multiply;background-image:radial-gradient(#000 .7px,transparent .8px);background-size:3px 3px}
-body.v-inicio footer{background:var(--asf);margin-top:0}
+body.v-casa footer{background:var(--asf);margin-top:0}
 /* el perro ladra */
-body.v-inicio #guau{display:block;position:fixed;z-index:15;pointer-events:none;font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.04em;color:var(--asf);background:var(--pap);border:2.5px solid var(--asf);padding:6px 10px 5px;border-radius:4px;transform:translate(-50%,-100%) rotate(-6deg) scale(.6);opacity:0;transition:opacity .12s,transform .12s;box-shadow:3px 3px 0 var(--asf)}
-body.v-inicio #guau.on{opacity:1;transform:translate(-50%,-100%) rotate(-6deg) scale(1)}
+body.v-casa #guau{display:block;position:fixed;z-index:15;pointer-events:none;font:400 22px/1 Anton,Impact,sans-serif;letter-spacing:.04em;color:var(--asf);background:var(--pap);border:2.5px solid var(--asf);padding:6px 10px 5px;border-radius:4px;transform:translate(-50%,-100%) rotate(-6deg) scale(.6);opacity:0;transition:opacity .12s,transform .12s;box-shadow:3px 3px 0 var(--asf)}
+body.v-casa #guau.on{opacity:1;transform:translate(-50%,-100%) rotate(-6deg) scale(1)}
 #guau::after{content:"";position:absolute;left:14px;bottom:-10px;border:8px solid transparent;border-top-color:var(--asf);border-bottom:0}
 /* ascensor: indicador de pisos */
 .pb-ascensor{position:fixed;right:clamp(12px,2vw,26px);top:50%;transform:translateY(-50%);z-index:20;background:rgba(11,11,11,.86);border-radius:10px;padding:8px;flex-direction:column;gap:2px}
@@ -171,7 +172,7 @@ body.v-inicio #guau.on{opacity:1;transform:translate(-50%,-100%) rotate(-6deg) s
 @media (max-width:760px){
  .pb-piso,.pb-piso[data-lado="der"]{justify-content:center;align-items:flex-start;padding:100vh 14px 90px;min-height:0}
  .pb-piso.pb-calle{padding-top:70vh;padding-bottom:96px}
- body.v-inicio footer{padding-bottom:96px}
+ body.v-casa footer{padding-bottom:96px}
  .pb-piso.pb-hero{align-items:flex-start;padding:28px 14px 0;min-height:100vh}
  .pb-hero-copy{padding:18px 18px 20px}
  .pb-hero-copy .lead{font-size:16px}
@@ -188,7 +189,155 @@ body.no3d .pb-piso,body.no3d .pb-piso[data-lado="der"]{min-height:0;padding-top:
 body.no3d .pb-piso.pb-hero{min-height:0;padding-bottom:70px}
 body.no3d .pb-piso.pb-calle{padding-bottom:110px}
 @media (max-width:760px){body.no3d .pb-hint{display:none}}
+/* portafolio dentro de cada piso */
+.pb-sub{font:700 11px/1.2 "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:#5b544b;border-top:1.5px dashed rgba(26,23,20,.35);padding-top:10px}
+.pb-lot button.pb-buy{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0;color:var(--ladr);font:700 12px/1 "JetBrains Mono",monospace}
+.pb-lot button.pb-buy:hover{text-decoration:underline}
 </style>
+<style>
+/* ===== Portada: la platabanda en 3D (mvp/3d/portada3d.js). Todo el texto es HTML; el 3D va detrás. ===== */
+#pt-fondo,#pt-canvas,#pt-velo{display:none}
+html:has(body.v-portada){scrollbar-gutter:stable}
+html.pt-lock{overflow:hidden}
+body.v-portada #pt-fondo{display:block;position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,#86a9c4 0%,#e9c49c 46%,#b07f62 62%,#5d4a3e 100%)}
+body.v-portada.pt-no3d #pt-fondo{background:url(3d/portada-escritorio.jpg) center/cover no-repeat,linear-gradient(180deg,#86a9c4 0%,#e9c49c 46%,#b07f62 62%,#5d4a3e 100%)}
+@media (max-aspect-ratio:1/1){body.v-portada.pt-no3d #pt-fondo{background:url(3d/portada-movil.jpg) center/cover no-repeat,linear-gradient(180deg,#86a9c4 0%,#e9c49c 46%,#b07f62 62%,#5d4a3e 100%)}}
+body.v-portada:not(.pt-no3d) #pt-canvas{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:1;opacity:0;transition:opacity .8s;touch-action:pan-y!important}
+body.v-portada:not(.pt-no3d) #pt-canvas.listo{opacity:1}
+#pt-canvas.fuera{visibility:hidden}
+body.pt-foco #pt-canvas{touch-action:none!important}
+body.v-portada main{pointer-events:none}
+body.v-portada footer{background:var(--asf);margin-top:0}
+.pt-stage{position:relative;height:260vh;margin-top:calc(-1 * var(--top0,100px))}
+.pt-vp{position:sticky;top:0;height:100vh;overflow:hidden}
+.pt-hero{position:absolute;inset:0;padding:calc(var(--top0,100px) + 18px) max(4vw,16px) 0}
+.pt-hero-copy{pointer-events:auto}
+.pt-hero-copy.apagado{pointer-events:none}
+.pt-marca{margin:14px 0 0;font:400 clamp(20px,2.4vw,28px)/1 Anton,Impact,sans-serif;letter-spacing:.06em;color:var(--ladr)}
+.pt-hero-copy h1{font-size:clamp(34px,5.4vw,70px);margin:10px 0 12px}
+.pt-hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.14em;color:var(--pap);background:var(--asf);padding:9px 12px;border-radius:99px;white-space:nowrap}
+.pt-sub{position:absolute;inset:0;opacity:0;pointer-events:none}
+.pt-sub-head{position:absolute;left:50%;top:calc(var(--hdr,64px) + 14px);transform:translateX(-50%);text-align:center;background:rgba(11,11,11,.84);padding:10px 16px 11px;border-radius:6px;width:max-content;max-width:calc(100% - 32px)}
+.pt-sub-head h2{margin:0;font-size:clamp(1.5rem,3.2vw,2.3rem);line-height:1;text-transform:uppercase}
+.pt-sub-head p{margin:5px 0 0;font-size:.8rem;color:var(--mut)}
+.pt-tks{list-style:none;margin:0;padding:0}
+.pt-li{position:absolute;left:0;top:0;will-change:transform}
+.pt-li.fuera{visibility:hidden}
+.pt-sub:not(.apagado) .pt-tk{pointer-events:auto}
+.pt-tk{position:relative;display:flex;flex-direction:column;gap:3px;width:clamp(124px,13vw,176px);min-height:44px;background:var(--pap);color:var(--asf);border:0;border-radius:3px;padding:8px 10px 9px;text-align:left;font:600 11px/1.25 "JetBrains Mono",monospace;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.pt-tk::before{content:"";position:absolute;left:0;right:0;top:-5px;height:6px;background:radial-gradient(circle at 5px 6px,transparent 4px,var(--pap) 4.5px) 0 0/10px 6px repeat-x}
+.pt-tk:hover{box-shadow:0 0 0 3px var(--gav),0 10px 24px rgba(0,0,0,.45)}
+.pt-tk:focus-visible{outline:3px solid var(--asf);outline-offset:2px;box-shadow:0 0 0 7px var(--pap)}
+.pt-tk .t1{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed rgba(11,11,11,.35);padding-bottom:4px;font-weight:700}
+.pt-vivo{display:inline-flex;align-items:center;gap:4px}
+.pt-vivo i{width:7px;height:7px;border-radius:50%;background:var(--cian);box-shadow:0 0 0 1.5px var(--asf)}
+.pt-ar{color:#5b544b;font-weight:700;letter-spacing:.04em}
+.pt-tk .tt{font:400 15px/1.1 Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-tk .t3{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;font-variant-numeric:tabular-nums}
+.pt-tk small{display:block;font-size:9px;opacity:.7}
+.pt-tk .amt{font:700 14px "JetBrains Mono",monospace}
+.pt-mio{align-self:flex-start;background:var(--gav);color:var(--asf);font-weight:700;padding:2px 5px;border-radius:2px}
+.pt-tkimg{display:none}
+@media (max-aspect-ratio:11/10){.pt-tk{width:min(31vw,150px);padding:6px 7px 7px;font-size:10px}.pt-tk small,.pt-vt{display:none}.pt-tk .tt{font-size:13px}.pt-tk .t3{flex-direction:column;align-items:flex-start;gap:1px}.pt-tk .amt{font-size:13px}.pt-tk .t3>b{font-size:9.5px;white-space:nowrap}.pt-ar{display:none}}
+@media (max-width:760px){.pt-hero{padding-top:calc(var(--top0,100px) + 10px)}.pt-hero-copy h1{font-size:28px;margin:8px 0}.pt-hero-copy .lead{font-size:14px;line-height:1.4}
+ .pt-hero-copy .clockbig{margin:10px 0;gap:6px}.pt-hero-copy .clockbig div{min-width:0;flex:1;padding:6px}.pt-hero-copy .clockbig b{font-size:1.5rem}.pt-hero-copy .b-line{display:none}
+ .pt-hero-copy .pb-nota{font-size:10.5px;margin-top:8px}.pt-marca{font-size:18px;margin-top:10px}.pt-hint{bottom:72px}}
+/* celular con 3D: la tarjeta del inicio se acorta para que se vean las gaveras detrás (el texto largo está en Cómo funciona) */
+@media (max-width:760px){body:not(.pt-no3d) .pt-hero-copy .lead,body:not(.pt-no3d) .pt-marca{display:none}}
+#pt-panel .book li:first-child{color:var(--pap)}
+.pt-ctrl{position:absolute;right:max(2vw,12px);bottom:14px;display:flex;gap:8px;pointer-events:auto;z-index:2}
+.pt-ctrl button{min-height:44px;min-width:44px;padding:8px 12px;background:rgba(11,11,11,.86);color:var(--pap);border:1px solid var(--line);border-radius:8px;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.08em}
+.pt-ctrl button[aria-pressed="true"]{border-color:var(--gav);color:var(--gav)}
+body:not(.pt-con3d) .pt-ctrl [data-pt="luz"]{display:none}
+body.pt-foco .pt-ctrl,body.pt-foco .pt-hint{visibility:hidden}
+/* Plan B: sin 3D, fondo fijo y tickets en rejilla */
+body.pt-no3d .pt-stage{height:auto;margin-top:0}
+body.pt-no3d .pt-vp{position:static;height:auto;overflow:visible}
+body.pt-no3d .pt-hero{position:relative;inset:auto;padding:44px max(4vw,16px) 56px}
+body.pt-no3d .pt-hero-copy{opacity:1!important;pointer-events:auto}
+body.pt-no3d .pt-hint{display:none}
+body.pt-no3d .pt-sub{position:relative;inset:auto;opacity:1!important;pointer-events:auto;background:rgba(11,11,11,.92);padding:26px max(4vw,16px) 30px}
+body.pt-no3d .pt-sub-head{position:static;transform:none;margin:0 auto 18px;background:none;padding:0}
+body.pt-no3d .pt-tks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px;max-width:1240px;margin:0 auto}
+body.pt-no3d .pt-li{position:static;transform:none!important;visibility:visible}
+body.pt-no3d .pt-tk{width:100%;pointer-events:auto;font-size:11px}
+body.pt-no3d .pt-tk small{display:block}
+body.pt-no3d .pt-tkimg{display:block;width:calc(100% - 12px);height:auto;aspect-ratio:1;object-fit:cover;margin:6px;box-shadow:0 0 0 6px var(--gc,var(--gav))}
+body.pt-no3d .pt-ctrl{position:static;justify-content:flex-end;max-width:1240px;margin:16px auto 0}
+/* panel de la obra enfocada: a la derecha en escritorio, hoja inferior en celular */
+#pt-panel{position:fixed;z-index:40;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--asf2);border-left:1px solid var(--line);overflow:auto;overscroll-behavior:contain;transform:translateX(105%);visibility:hidden;transition:transform .3s,visibility .3s;box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+#pt-panel.on{transform:none;visibility:visible}
+#pt-panel h2{font:400 clamp(1.7rem,3vw,2.3rem)/1.02 Anton,Impact,sans-serif;letter-spacing:.02em;margin:.25em 0 .2em;text-transform:uppercase}
+.pt-ph{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pt-x{min-height:44px;min-width:44px;background:transparent;color:var(--pap);border:1px solid var(--line);border-radius:8px;font:700 .75rem "JetBrains Mono",monospace;padding:0 12px}
+.pt-pv{display:none;margin:10px 0}
+.pt-pv img{display:block;width:calc(100% - 16px);margin:8px;aspect-ratio:1;object-fit:cover;box-shadow:0 0 0 8px var(--gc,var(--gav))}
+#pt-panel.sin3d .pt-pv{display:block}
+#pt-panel.sin3d .pt-zoom{display:none}
+#pt-panel .flip button[aria-pressed="true"]{border-color:var(--gav);color:var(--gav)}
+.pt-zoom{display:flex;gap:6px;margin:0 0 10px}
+.pt-zoom button{flex:1;min-height:44px;background:var(--asf2);border:1px solid var(--line);color:var(--pap);border-radius:8px;font:700 .8rem "JetBrains Mono",monospace}
+.pt-mine{color:var(--gav);font:700 .8rem "JetBrains Mono",monospace;margin:.3em 0}
+#pt-velo{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.62)}
+#pt-velo.on{display:block}
+@media (max-width:760px),(max-aspect-ratio:1/1){
+ #pt-panel{top:auto;left:0;width:100%;max-height:56vh;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(105%)}
+ #pt-panel.sin3d{max-height:88vh}
+}
+/* secciones de la portada debajo de la platabanda */
+.pt-secs{position:relative;background:var(--asf);padding:12px 0 10px;pointer-events:auto}
+.pt-pronto{display:grid;grid-template-columns:120px 1fr auto;gap:18px;align-items:center;background:var(--pap);color:var(--asf);border-radius:4px;padding:16px;border-top:8px solid var(--asf)}
+.pt-pronto img{width:120px;height:120px;object-fit:cover;display:block;box-shadow:0 0 0 5px var(--gc,var(--gav))}
+.pt-pronto h3{font:400 clamp(1.4rem,2.6vw,1.9rem)/1 Anton,Impact,sans-serif;margin:6px 0;text-transform:uppercase;letter-spacing:.02em}
+.pt-pronto .mono{font-size:.8rem}
+.pt-pronto .cd{display:block;font:400 2.3rem/1 Anton,Impact,sans-serif;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.pt-pronto :focus-visible,.pt-out :focus-visible{outline:3px solid var(--asf)}
+@media (max-width:640px){.pt-pronto{grid-template-columns:84px 1fr}.pt-pronto img{width:84px;height:84px}.pt-pronto>div:last-child{grid-column:1/-1}}
+.pt-card-img{display:block;width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:12px}
+.pt-taller{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pt-foto{aspect-ratio:4/5;display:grid;place-content:center;gap:8px;text-align:center;padding:16px;background:var(--asf2);border:12px solid transparent;border-image:repeating-linear-gradient(-45deg,var(--gav) 0 12px,var(--asf) 12px 24px) 12;font:700 .78rem/1.4 "JetBrains Mono",monospace;color:var(--mut)}
+.pt-foto b{display:block;color:var(--pap);font:400 1.5rem/1 Anton,Impact,sans-serif;letter-spacing:.04em}
+@media (max-width:760px){.pt-taller{grid-template-columns:1fr 1fr}.pt-taller .pt-foto:last-child{display:none}}
+.steps.s4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.steps.s4{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps.s4{grid-template-columns:1fr}}
+.pt-2col{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+@media (max-width:820px){.pt-2col{grid-template-columns:1fr}}
+.pt-arch{position:relative}
+.pt-arch .pt-ai{position:relative}
+.pt-arch .pt-ai img{display:block;width:100%;aspect-ratio:1;object-fit:cover;filter:saturate(.8)}
+.pt-vendido{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-12deg);border:4px solid var(--rojo);color:var(--rojo);background:rgba(234,229,220,.88);font:400 2rem/1 Anton,Impact,sans-serif;padding:6px 14px 4px;letter-spacing:.08em}
+/* Foto de portada (provisional, imagen IA aprobada por ahora: cámbiala por una foto real en mvp/3d/portada-hero.jpg).
+   Es lo primero que se ve; al bajar se desvanece y aparece la platabanda 3D con las gaveras. */
+#pt-foto{display:none}
+body.v-portada #pt-foto{display:block;position:fixed;inset:0;z-index:2;pointer-events:none;background:#2b1f18 url(3d/portada-hero.jpg) 50% 45%/cover no-repeat}
+@media (max-aspect-ratio:1/1){body.v-portada #pt-foto{background:url(3d/portada-hero.jpg) 50% 36%/auto min(50vh,470px) no-repeat,linear-gradient(180deg,#e0b697 0%,#a88a7f 30%,#5a4640 58%,#39281e 74%,#130400 100%)}}
+body.v-portada.pt-foto-fuera #pt-foto{visibility:hidden}
+/* sobre la foto, la tarjeta del inicio va abajo para no tapar el pendón, el tinaco ni el zamuro */
+body.v-portada:not(.pt-no3d) .pt-hero{display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:70px}
+body.v-portada .pt-hero{align-items:center}
+body.v-portada .pt-hero-copy{max-width:640px;width:100%;transform:none;padding:16px 20px 18px;text-align:center}
+body.v-portada .pt-hero-copy .row{justify-content:center}
+body.v-portada .pt-hero-copy .clockbig,body.v-portada .pt-hero-copy .pb-nota{display:none}
+body.v-portada:not(.pt-no3d) .pt-hero-copy h1{font-size:clamp(26px,3vw,40px)}
+body.v-portada:not(.pt-no3d) .pt-hero-copy .lead{display:none}
+body.v-portada:not(.pt-no3d) .pt-marca{display:none}
+body.pt-no3d .pt-stage{margin-top:calc(-1 * var(--top0,100px))}
+body.pt-no3d .pt-hero{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding-top:calc(var(--top0,100px) + 18px)}
+@media (max-width:760px){body.v-portada .pt-hero{padding-bottom:84px}body.v-portada .pt-hero-copy h1{font-size:22px}}
+@media (max-aspect-ratio:1/1){body.v-portada:not(.pt-no3d) .pt-hero,body.pt-no3d .pt-hero{justify-content:flex-end}}
+/* ¿Dudas? por WhatsApp (sin número todavía) */
+.pt-wa{position:fixed;left:clamp(10px,2vw,22px);bottom:14px;z-index:30;min-height:44px;padding:10px 14px;border:0;border-radius:99px;background:#1f7a46;color:#fff;font:700 12px/1.1 "Space Grotesk",sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.pt-wa:focus-visible{outline:3px solid var(--pap);outline-offset:3px}
+body.pt-foco .pt-wa{display:none}
+@media (max-width:760px){.pt-wa{left:10px;bottom:10px;font-size:11px;padding:8px 12px}.pt-wa .lg{display:none}body.v-casa .pt-wa{bottom:78px}
+ body.v-portada:not(.pt-no3d) .pt-wa{bottom:14px;max-width:34vw}}
+</style>
+<div id="pt-fondo" aria-hidden="true"></div>
+<canvas id="pt-canvas" aria-hidden="true"></canvas>
+<div id="pt-foto" role="img" aria-label="Una platabanda caraqueña al atardecer: tinaco, cabillas, el pendón de la marca y un zamuro sobre el muro"></div>
+<div id="pt-velo"></div>
+<aside id="pt-panel" role="dialog" aria-modal="false" aria-label="Obra"></aside>
 <div id="pb-fondo" aria-hidden="true"></div>
 <canvas id="pb-canvas" aria-hidden="true"></canvas>
 <div class="pb-grain" aria-hidden="true"></div>
@@ -216,6 +365,7 @@ body.no3d .pb-piso.pb-calle{padding-bottom:110px}
 </div></header>
 
 <main id="app"></main>
+<button type="button" class="pt-wa" onclick="dudasWA()">¿Dudas? <span class="lg">Escríbenos por </span>WhatsApp</button>
 
 <style>
 footer{border-top:1px solid var(--line);margin-top:70px;padding:26px 0 40px;color:var(--mut);font-size:.82rem}
@@ -359,8 +509,8 @@ const R={artista:.55, plataforma:.35, guaira:.10, antiSnipingMin:2, extensionMin
 function incremento(v){ return v<500?25 : v<1000?50 : 100; } // incremento mínimo por tramo
 
 /* ================= Pinturas (estilos del concepto 3D, en 2D) ================= */
-function paint(style, firma){
-  const S=640,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const k=S/1024;x.scale(k,k);
+function paint(style, firma, S=640){
+  const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');const k=S/1024;x.scale(k,k);
   if(style==='sans_barrio'){const g=x.createLinearGradient(0,0,0,440);g.addColorStop(0,'#1D4ED8');g.addColorStop(1,'#6EE7F5');x.fillStyle=g;x.fillRect(0,0,1024,1024);
     x.fillStyle='#15803D';x.beginPath();x.moveTo(0,420);x.lineTo(280,220);x.lineTo(620,290);x.lineTo(1024,190);x.lineTo(1024,520);x.lineTo(0,520);x.fill();
     const p=['#C2410C','#EA580C','#FACC15','#2563EB','#DC2626','#F4F4F0','#0D9488'];
@@ -376,6 +526,44 @@ function paint(style, firma){
     x.fillStyle='#0B0B0B';x.beginPath();x.ellipse(512,530,230,300,0,0,7);x.fill();x.fillStyle='#EAE5DC';x.beginPath();x.ellipse(512,520,190,256,0,0,7);x.fill();
     x.fillStyle='#0B0B0B';x.fillRect(350,430,140,68);x.fillRect(534,430,140,68);x.fillRect(490,448,44,20);x.beginPath();x.ellipse(512,650,76,84,0,0,7);x.fill();x.fillStyle='#D62828';x.fillRect(464,630,96,44);
   }else if(style==='invitado_concreto'){x.fillStyle='#27272A';x.fillRect(0,0,1024,1024);x.fillStyle='#EAE5DC';x.fillRect(110,110,440,804);x.fillStyle='#FF5500';x.beginPath();x.arc(650,512,260,0,7);x.fill();x.strokeStyle='#6EE7F5';x.lineWidth=28;x.strokeRect(190,190,644,644);
+  // estilos del portafolio de cada artista
+  }else if(style==='sans_tanques'){const g=x.createLinearGradient(0,0,0,600);g.addColorStop(0,'#FB923C');g.addColorStop(1,'#FDE68A');x.fillStyle=g;x.fillRect(0,0,1024,1024);
+    x.fillStyle='#9E3B2B';x.fillRect(0,600,1024,424);x.strokeStyle='#EAE5DC';x.lineWidth=8;
+    for(let j=600,r=0;j<1024;j+=70,r++){x.beginPath();x.moveTo(0,j);x.lineTo(1024,j);x.stroke();for(let i=(r%2)*80;i<1024;i+=160){x.beginPath();x.moveTo(i,j);x.lineTo(i,j+70);x.stroke();}}
+    for(let i=0;i<5;i++){const bx=40+i*200,by=380+(i%2)*50;x.fillStyle='#0B0B0B';x.fillRect(bx,by,150,200);x.beginPath();x.ellipse(bx+75,by,75,22,0,0,7);x.fill();x.strokeStyle='#3f3f46';x.lineWidth=8;for(let k=1;k<5;k++){x.beginPath();x.moveTo(bx,by+k*40);x.lineTo(bx+150,by+k*40);x.stroke();}}
+  }else if(style==='sans_escalera'){x.fillStyle='#FACC15';x.fillRect(0,0,1024,1024);const p=['#DC2626','#2563EB','#0D9488','#EA580C','#F4F4F0'];
+    for(let i=0;i<9;i++){x.fillStyle=p[i%p.length];x.fillRect(i*112,900-i*100,1024,1024);x.strokeStyle='#0B0B0B';x.lineWidth=8;x.strokeRect(i*112,900-i*100,1024,1024);}
+    x.strokeStyle='#0B0B0B';x.lineWidth=14;x.beginPath();x.moveTo(40,780);x.lineTo(1024,-122);x.stroke();
+    for(let i=0;i<9;i++){const px=60+i*112,ry=780-(px-40)*.9167;x.beginPath();x.moveTo(px,ry);x.lineTo(px,ry+90);x.stroke();}
+  }else if(style==='sans_zinc'){x.fillStyle='#94A3B8';x.fillRect(0,0,1024,1024);
+    for(let j=0;j<1024;j+=36){x.strokeStyle=j%72?'#64748B':'#CBD5E1';x.lineWidth=14;x.beginPath();for(let i=0;i<=1024;i+=16)x.lineTo(i,j+Math.sin(i/22)*8);x.stroke();}
+    x.fillStyle='#D62828';x.fillRect(300,520,420,380);x.fillStyle='#0B0B0B';x.fillRect(460,700,100,200);x.fillStyle='#FACC15';x.fillRect(350,580,90,80);x.fillRect(580,580,90,80);
+    x.strokeStyle='rgba(30,64,175,.55)';x.lineWidth=5;for(let i=0;i<90;i++){const a=(i*137)%1024,b=(i*251)%1024;x.beginPath();x.moveTo(a,b);x.lineTo(a-40,b+110);x.stroke();}
+  }else if(style==='cuarzo_afiche'){x.fillStyle='#EAE5DC';x.fillRect(0,0,1024,1024);x.fillStyle='#0B0B0B';
+    for(let j=0;j<1024;j+=22)for(let i=0;i<1024;i+=22){x.beginPath();x.arc(i+11,j+11,(i+j)/2048*9+.5,0,7);x.fill();}
+    x.save();x.translate(512,512);x.rotate(-.35);x.fillStyle='#D62828';x.fillRect(-700,-120,1400,240);x.restore();
+    x.fillStyle='#0B0B0B';x.fillRect(180,640,660,190);x.fillStyle='#EAE5DC';x.font='400 150px Anton,Impact,sans-serif';x.textAlign='center';x.fillText('NO HAY',510,800);
+  }else if(style==='cuarzo_antenas'){x.fillStyle='#0F172A';x.fillRect(0,0,1024,1024);x.fillStyle='#EAE5DC';x.beginPath();x.arc(240,220,90,0,7);x.fill();
+    x.fillStyle='#6EE7F5';for(let i=0;i<60;i++)x.fillRect((i*389)%1024,(i*157)%560,5,5);
+    x.fillStyle='#1E1B4B';x.fillRect(0,760,1024,264);x.strokeStyle='#EAE5DC';x.lineWidth=7;
+    [[160,330],[420,420],[700,300],[880,380]].forEach(([ax,h])=>{x.beginPath();x.moveTo(ax,760);x.lineTo(ax,760-h);x.stroke();for(let k=0;k<4;k++){const yy=760-h+k*36,w=110-k*20;x.beginPath();x.moveTo(ax-w,yy);x.lineTo(ax+w,yy);x.stroke();}});
+    x.fillStyle='#D62828';for(let i=0;i<8;i++)x.fillRect(60+i*120,830+(i%2)*60,40,50);
+  }else if(style==='cuarzo_neon'){x.fillStyle='#0B0B0B';x.fillRect(0,0,1024,1024);x.lineCap='round';x.lineJoin='round';x.lineWidth=22;
+    x.shadowBlur=40*k;x.shadowColor='#FF2D95';x.strokeStyle='#FF2D95';x.strokeRect(200,300,620,220);
+    x.shadowColor='#6EE7F5';x.strokeStyle='#6EE7F5';x.font='400 150px Anton,Impact,sans-serif';x.textAlign='center';x.lineWidth=8;x.strokeText('ABASTO',512,470);
+    x.shadowColor='#FACC15';x.strokeStyle='#FACC15';x.lineWidth=18;x.beginPath();x.arc(512,800,150,Math.PI,0);x.stroke();x.shadowBlur=0;
+  }else if(style==='inv_cabillas'){x.fillStyle='#71717A';x.fillRect(0,0,1024,1024);x.fillStyle='#52525B';x.fillRect(0,640,1024,384);
+    x.fillStyle='#FF5500';x.beginPath();x.arc(740,260,150,0,7);x.fill();x.strokeStyle='#9A3412';x.lineWidth=18;x.lineCap='round';
+    for(let i=0;i<7;i++){const bx=120+i*120,t=300+(i%3)*60;x.beginPath();x.moveTo(bx,700);x.lineTo(bx,t);x.quadraticCurveTo(bx,t-60,bx+(i%2?50:-50),t-70);x.stroke();}
+    x.fillStyle='#A1A1AA';x.fillRect(80,680,860,90);
+  }else if(style==='inv_mangos'){x.fillStyle='#166534';x.fillRect(0,0,1024,1024);x.fillStyle='#15803D';for(let i=0;i<12;i++){x.beginPath();x.ellipse((i*233)%1024,(i*149)%700,160,60,i,0,7);x.fill();}
+    x.fillStyle='#B91C1C';x.fillRect(0,760,1024,264);
+    for(let i=0;i<7;i++){const mx=130+i*130,my=600+(i%2)*120;x.fillStyle='#F97316';x.beginPath();x.ellipse(mx,my,70,90,.4,0,7);x.fill();x.fillStyle='#FDE047';x.beginPath();x.ellipse(mx-18,my-22,32,44,.4,0,7);x.fill();}
+  }else if(style==='inv_cayena'){x.fillStyle='#1D4ED8';x.fillRect(0,0,1024,1024);
+    x.fillStyle='#EAE5DC';x.fillRect(380,600,264,330);x.fillStyle='#D62828';x.fillRect(380,660,264,90);x.strokeStyle='#0B0B0B';x.lineWidth=8;x.strokeRect(380,600,264,330);
+    x.fillStyle='#15803D';x.fillRect(500,380,20,230);x.fillStyle='#DC2626';
+    for(let i=0;i<5;i++){x.save();x.translate(512,330);x.rotate(i*Math.PI*2/5);x.beginPath();x.ellipse(0,-110,80,120,0,0,7);x.fill();x.restore();}
+    x.fillStyle='#FACC15';x.beginPath();x.arc(512,330,40,0,7);x.fill();x.strokeStyle='#FACC15';x.lineWidth=10;x.beginPath();x.moveTo(512,330);x.lineTo(600,240);x.stroke();
   }else{x.fillStyle='#064E3B';x.fillRect(0,0,1024,1024);for(let i=0;i<14;i++){x.fillStyle=i%2===0?'#10B981':'#FBBF24';x.beginPath();x.ellipse(512,512,420,72,(i*Math.PI)/7,0,7);x.fill();}x.fillStyle='#D62828';x.fillRect(332,332,360,360);}
   // trazos de empaste y firma del artista (protagonista, como pide la identidad)
   let s=0;for(const ch of style)s+=ch.charCodeAt(0);const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
@@ -394,14 +582,32 @@ const LOTS=[
  {n:5,artist:'V. ROJAS',role:'Invitado · Valencia (ejemplo)',title:'Estudio de concreto y óxido',y:2025,specs:'90 × 90 cm · Pigmento industrial y acrílico',desc:'Abstracción brutalista inspirada en las estructuras inconclusas y cabillas expuestas de la zona industrial de Valencia.',style:'invitado_concreto',gc:'#EA580C',base:450,bids:[[4,740],[8,680],[2,500]]},
  {n:6,artist:'K. MENDOZA',role:'Invitada · Maracay (ejemplo)',title:'Trópico en gavera',y:2025,specs:'85 × 85 cm · Óleo sobre lino',desc:'Vegetación aragüeña frente a objetos plásticos cotidianos de la calle venezolana.',style:'invitado_tropico',gc:'#B91C1C',base:400,bids:[]},
 ];
-LOTS.forEach((l,i)=>{l.end=T0+i*R.escalonadoMin*60e3;l.bids=l.bids.map(([p,v],j)=>({p,v,t:Date.now()-(j*17+4)*60e3}));l.estado='En subasta';l.code='PLT-01-L0'+l.n;l.img=null;});
-const img=l=>l.img||(l.img=paint(l.style,l.artist[0]+l.artist.slice(1).toLowerCase()+' 25'));
+LOTS.forEach((l,i)=>{l.end=T0+i*R.escalonadoMin*60e3;l.bids=l.bids.map(([p,v],j)=>({p,v,t:Date.now()-(j*17+4)*60e3}));l.estado='En subasta';l.code='PLT-01-L0'+l.n;l.ext=false;});
+// Caché de pinturas por estilo, firma y tamaño (el 3D pide frentes de 1536 px)
+const PC={},pint=(st,f,S=640)=>PC[st+'|'+f+'|'+S]||(PC[st+'|'+f+'|'+S]=paint(st,f,S));
+const firmaLote=l=>l.artist[0]+l.artist.slice(1).toLowerCase()+' 25';
+const firmaDe=(a,y)=>a.split(' ').map(w=>w[0]+w.slice(1).toLowerCase()).join(' ')+' '+String(y).slice(2);
+const img=l=>pint(l.style,firmaLote(l));
+const imgObra=o=>pint(o.style,firmaDe(o.autor,o.y));
 let ME=null; // postor registrado
+// Portafolio: obras de cada artista fuera del Drop. 'venta' = precio fijo; 'portafolio' = solo para ver lo que hace el artista.
 const ARTISTS=[
- {n:'SANS',real:'Gabriel',rol:'Artista fundador',bio:'Arquitectura popular, color y geometría urbana: techos, rejas y cerros de Caracas.',lotes:[1,2]},
- {n:'CUARZO',real:'Diana',rol:'Artista fundadora',bio:'Noche, ciudad y gráfica independiente: fanzines, afiches fotocopiados y luz de neón.',lotes:[3,4]},
- {n:'Invitados',real:'Escena Valencia y Maracay',rol:'Artistas invitados (perfiles de ejemplo)',bio:'Cada Drop abre cupos curados para artistas emergentes de la región.',lotes:[5,6]},
+ {n:'SANS',real:'Gabriel',rol:'Artista fundador',bio:'Arquitectura popular, color y geometría urbana: techos, rejas y cerros de Caracas.',lotes:[1,2],obras:[
+  {id:'P-SANS-1',title:'Tanques al mediodía',y:2024,specs:'80 × 80 cm · Acrílico sobre lienzo',style:'sans_tanques',estado:'venta',precio:650},
+  {id:'P-SANS-2',title:'La escalera del cerro',y:2024,specs:'100 × 70 cm · Óleo sobre lienzo',style:'sans_escalera',estado:'portafolio',precio:0,nota:'Colección privada'},
+  {id:'P-SANS-3',title:'Zinc y aguacero',y:2023,specs:'60 × 60 cm · Acrílico y esmalte sobre tela',style:'sans_zinc',estado:'venta',precio:480}]},
+ {n:'CUARZO',real:'Diana',rol:'Artista fundadora',bio:'Noche, ciudad y gráfica independiente: fanzines, afiches fotocopiados y luz de neón.',lotes:[3,4],obras:[
+  {id:'P-CUARZO-1',title:'Afiche para nadie',y:2024,specs:'70 × 100 cm · Serigrafía y acrílico',style:'cuarzo_afiche',estado:'venta',precio:420},
+  {id:'P-CUARZO-2',title:'Antenas a las 3 a. m.',y:2024,specs:'90 × 90 cm · Técnica mixta sobre lienzo',style:'cuarzo_antenas',estado:'portafolio',precio:0,nota:'Colección privada'},
+  {id:'P-CUARZO-3',title:'Neón de abasto',y:2023,specs:'60 × 80 cm · Acrílico fluorescente sobre tela',style:'cuarzo_neon',estado:'venta',precio:380}]},
+ {n:'Invitados',real:'Escena Valencia y Maracay',rol:'Artistas invitados (perfiles de ejemplo)',bio:'Cada Drop abre cupos curados para artistas emergentes de la región.',lotes:[5,6],obras:[
+  {id:'P-INV-1',autor:'V. ROJAS',title:'Cabillas al sol',y:2024,specs:'70 × 70 cm · Pigmento industrial sobre tela',style:'inv_cabillas',estado:'venta',precio:340},
+  {id:'P-INV-2',autor:'K. MENDOZA',title:'Mangos de la acera',y:2024,specs:'60 × 60 cm · Óleo sobre lino',style:'inv_mangos',estado:'portafolio',precio:0,nota:'Colección de la artista'},
+  {id:'P-INV-3',autor:'K. MENDOZA',title:'Pote y cayena',y:2023,specs:'50 × 50 cm · Óleo sobre lino',style:'inv_cayena',estado:'venta',precio:300}]},
 ];
+ARTISTS.forEach(a=>a.obras.forEach(o=>{o.autor=o.autor||a.n;}));
+const OBRAS=()=>ARTISTS.flatMap(a=>a.obras);
+let WAIT=[]; // lista de espera del próximo Drop (solo en memoria)
 
 /* ================= Utilidades ================= */
 const $=s=>document.querySelector(s);
@@ -417,7 +623,7 @@ let tt;function toast(m,sub){$('#tcode').textContent='#TX-'+Math.floor(1000+Math
 function modal(h){$('#modal').innerHTML=h;$('#ov').classList.add('on');const f=$('#modal').querySelector('input,button');f&&f.focus();}
 function closeModal(){$('#ov').classList.remove('on');}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#ov').classList.contains('on'))closeModal();else portada.cerrar();});
 function guairaSplit(h){ // cómo se reparte un precio (martillo o precio fijo)
   return{comprador:h,artista:h*R.artista,guaira:h*R.guaira,plat:h*R.plataforma};
 }
@@ -446,10 +652,13 @@ window.bid=function(n,amount){
   if(l.bids.length&&l.bids[0].p===ME.p)return toast('YA VAS GANANDO ESTE LOTE','Espera a que alguien te supere.');
   l.bids.unshift({p:ME.p,v:amount,t:Date.now(),me:true});
   let ext='';const rest=l.end-Date.now();
-  if(rest<R.antiSnipingMin*60e3){l.end=Date.now()+R.extensionMin*60e3;ext=' · cierre extendido '+R.extensionMin+' min';}
+  if(rest<R.antiSnipingMin*60e3){l.end=Date.now()+R.extensionMin*60e3;l.ext=true;ext=' · cierre extendido '+R.extensionMin+' min';}
   toast('PUJA LÍDER: '+usd(amount)+' EN LOTE #'+pad(n),'Sin cargos extra: pagarías '+usd(amount)+ext);
-  render();
+  trasPuja(n);
 };
+// Después de cualquier puja (tuya o simulada): en la portada se refresca solo lo dinámico, sin destruir la escena 3D.
+function trasPuja(n){if(portada.activa())portada.actualizar();else render();portada.zamuros(n);}
+function refrescar(){if(portada.activa())portada.actualizar();else render();}
 
 /* ================= Vistas ================= */
 function lotCard(l){const t=l.end-Date.now();
@@ -460,42 +669,167 @@ function lotCard(l){const t=l.end-Date.now();
   <div class="t3"><span><span style="font-size:.65rem;opacity:.7">${l.bids.length?'PUJA ACTUAL':'PRECIO BASE'}</span><br><span class="amt">${usd(actual(l))}</span></span>
   <span style="text-align:right;font-size:.7rem">${l.bids.length} pujas<br><b data-cd="${l.n}">${fmt(t)}</b></span></div></div></button>`;}
 
-/* Inicio = recorrido por la casa: platabanda → P3 Sans → P2 Cuarzo → P1 Invitados → pie de calle.
-   Los pisos salen de ARTISTS y LOTS; el 3D (mvp/3d) es solo el fondo. */
-const PASOS=[['Regístrate','Recibes tu paleta anónima: POSTOR #XX.'],['Puja','Incrementos fijos por tramo de precio. Ves quién va ganando, nunca su nombre.'],['Gana y paga','Tienes '+R.horasPago+' h. Pago Móvil, transferencia, Zelle o USDT.'],['Recibe','Entrega en Caracas, Valencia y Maracay con certificado en papel factura y tinta roja.'],['Se libera','Con tu confirmación de entrega le pagamos al artista.']];
+/* Artistas (#artistas) = recorrido por la casa: platabanda → P3 Sans → P2 Cuarzo → P1 Invitados → pie de calle.
+   Cada piso es un artista y su portafolio. Los pisos salen de ARTISTS y LOTS; el 3D (mvp/3d/platabanda3d.js) es solo el fondo. */
+const PASOS=[['Regístrate','Recibes tu paleta anónima: POSTOR #XX. Tu nombre no se publica.'],['Puja','Incrementos fijos por tramo de precio. Ves quién va ganando, nunca su nombre.'],['Gana y paga','Tienes '+R.horasPago+' h. Pago Móvil, transferencia, Zelle o USDT; el dinero queda en custodia del pago.'],['Recibe','Te llega la obra con su certificado en papel bond y tinta roja. Con tu confirmación le pagamos al artista. Solo envíos nacionales.']];
 function pbLote(l){const b=l.bids[0],t=l.end-Date.now();
   return `<div class="pb-lot" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)}, de ${esc(l.artist)} (obra de ejemplo)" width="96" height="96">
    <div><div class="n">Lote #${pad(l.n)} · ${esc(l.artist)}</div><div class="t">${esc(l.title)}</div><div class="s">${esc(l.specs)}</div>
    <div class="rw">${b?`<span>PUJA LÍDER · POSTOR #${pad(b.p)}</span><span class="amt">${usd(b.v)}</span>`:`<span>${t>0?'SIN PUJAS · PRECIO BASE':esc(l.estado.toUpperCase())}</span><span class="amt">${usd(l.base)}</span>`}</div>
    <div class="rw"><span>${t>0?'CIERRA EN':'ESTADO'} <b data-cd="${l.n}">${fmt(t)}</b></span><a href="#lote-${l.n}">${t>0?(b?'Pujar →':'Ver y pujar →'):'Ver lote →'}</a></div></div></div>`;}
+function pbObra(o){const v=o.estado==='venta',vend=o.estado==='Vendido a precio fijo';
+  return `<div class="pb-lot" style="--gc:${v?'var(--gav)':'#3a342d'}"><img src="${imgObra(o)}" alt="${esc(o.title)}, de ${esc(o.autor)} (obra de ejemplo)" width="96" height="96" loading="lazy">
+   <div><div class="n">${esc(o.autor)} · ${o.y}</div><div class="t">${esc(o.title)}</div><div class="s">${esc(o.specs)}</div>
+   <div class="rw">${v?`<span>A LA VENTA · <span class="amt">${usd(o.precio)}</span></span><button type="button" class="pb-buy" onclick="comprarObra('${o.id}')">Comprar →</button>`
+    :vend?`<span>VENDIDA A PRECIO FIJO</span><span class="amt">${usd(o.precio)}</span>`:`<span>PORTAFOLIO · NO DISPONIBLE</span><span>${esc(o.nota||'')}</span>`}</div></div></div>`;}
 function pbPiso(a,i){const pisoN=3-i,lado=i%2?'der':'izq',fund=a.n!=='Invitados';
-  return `<section class="pb-piso" id="${i===0?'lotes':'piso-'+pisoN}" data-piso="${i+1}" data-lado="${lado}" aria-label="Piso ${pisoN}: ${esc(a.n)}">
+  return `<section class="pb-piso" id="piso-${pisoN}" data-piso="${i+1}" data-lado="${lado}" aria-label="Piso ${pisoN}: ${esc(a.n)}">
    <article class="pb-ticket"><div class="pb-tk">
-    <div class="pb-tk-head"><span>Piso ${pisoN} · Lotes ${a.lotes.map(pad).join(' y ')}</span><span class="r">${esc(fund?a.rol:'Invitados del Drop')}</span></div>
+    <div class="pb-tk-head"><span>Piso ${pisoN} · Portafolio</span><span class="r">${esc(fund?a.rol:'Invitados del Drop')}</span></div>
     <h2>${esc(a.n)}</h2><p>${esc(a.bio)}${fund?'':' '+esc(a.real)+' (perfiles de ejemplo).'}</p>
+    <div class="pb-sub">En el Drop #01 · Lotes ${a.lotes.map(pad).join(' y ')}</div>
     <div class="pb-lots">${a.lotes.map(n=>pbLote(LOTS[n-1])).join('')}</div>
+    <div class="pb-sub">Portafolio · ${a.obras.length} obras</div>
+    <div class="pb-lots">${a.obras.map(pbObra).join('')}</div>
+    <p class="pb-nota">Precios de ejemplo. Las obras de portafolio muestran lo que hace el artista; algunas no están a la venta.</p>
    </div>${fund?`<div class="pb-stamp" aria-hidden="true">${esc(a.rol.toUpperCase()).replace(' ','<br>')}</div>`:''}</article></section>`;}
-function vInicio(){const t=left(T0-Date.now())||{d:0,h:0,m:0,s:0};
+function vCasa(){
   return `<div class="pb-casa">
   <section class="pb-piso pb-hero" id="platabanda" data-piso="0"><div class="pb-hero-copy">
-   <span class="pb-eyebrow"><span class="pb-live" aria-hidden="true"></span>EN VIVO · DROP #01</span>
-   <h1 class="disp">Arte emergente venezolano, a martillo.</h1>
-   <p class="lead">Seis obras originales, una sola noche de cierre. Baja la casa piso por piso: cada piso es un artista y cada obra viene en su gavera. Pujas con tu número de postor, pagas a ${esc(M.nombre)} y le pagamos al artista cuando la obra llega a tus manos.</p>
-   <div class="clockbig" aria-label="Tiempo para el cierre del primer lote"><div><b id="hd">${pad(t.d)}</b><span>DÍAS</span></div><div><b id="hh">${pad(t.h)}</b><span>HORAS</span></div><div><b id="hm">${pad(t.m)}</b><span>MIN</span></div><div><b id="hs">${pad(t.s)}</b><span>SEG</span></div></div>
-   <div class="row"><a class="btn b-rojo" href="#lotes" data-ir="1">Bajar al Drop ↓</a><a class="btn b-line" href="#como-funciona">Cómo funciona</a></div>
-   <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo. Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos; una puja en los últimos ${R.antiSnipingMin} minutos extiende el cierre.</p>
+   <span class="pb-eyebrow">LOS ARTISTAS · DROP #01</span>
+   <h1 class="disp">Los artistas: cada piso es un artista.</h1>
+   <p class="lead">Baja la casa piso por piso. En cada piso vive un artista con su portafolio: las obras que están en el Drop #01, las que puedes comprar a precio fijo y las que ya no están disponibles, para que veas lo que hace.</p>
+   <div class="row"><a class="btn b-rojo" href="#piso-3" data-ir="1">Bajar al piso 3 ↓</a><a class="btn b-line" href="#inicio">Ver el Drop en vivo</a></div>
+   <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo.</p>
   </div><span class="pb-hint" aria-hidden="true">DESLIZA PARA BAJAR ↓</span></section>
   ${ARTISTS.map(pbPiso).join('')}
-  <section class="pb-piso pb-calle" id="calle" data-piso="4" data-lado="izq" aria-label="Pie de calle: así funciona">
+  <section class="pb-piso pb-calle" id="calle" data-piso="4" data-lado="izq" aria-label="Pie de calle: para artistas">
    <article class="pb-ticket"><div class="pb-tk">
-    <div class="pb-tk-head"><span>Pie de calle</span><span class="r">Así funciona</span></div>
-    <h2>Aquí abajo se cierra el trato</h2>
-    <ol class="pb-steps">${PASOS.map(s=>`<li><span><b>${s[0]}.</b> ${s[1]}</span></li>`).join('')}</ol>
-    <p><b>Encargos:</b> pides una obra a medida y dejas el 50% de anticipo en custodia.</p>
-    <p><b>10% La Guaira:</b> de cada $100 vendidos, $10 van al programa. El mecanismo se anuncia antes del cierre.</p>
-    <a class="btn b-rojo" href="#como-funciona">Ver todas las reglas</a>
+    <div class="pb-tk-head"><span>Pie de calle</span><span class="r">Para artistas</span></div>
+    <h2>¿Pintas? Aquí cabe tu piso</h2>
+    <p>Cada Drop abre cupos curados para artistas emergentes venezolanos. Publicar no cuesta nada: si la obra se vende, recibes ${Math.round(R.artista*100)}% del precio, y ${esc(M.nombre)} se encarga del cobro, la custodia del pago y la entrega.</p>
+    <a class="btn b-rojo" href="#artistas-postular">Postúlate al próximo Drop</a>
     <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo.</p>
    </div></article></section></div>`;}
+
+/* Inicio (#inicio) = la platabanda en 3D. Secciones en este orden: platabanda, en subasta ahora, cierra pronto, artistas,
+   precio fijo, del taller, encargos, cómo funciona, próximo Drop, archivo, verificar, 10% La Guaira, para artistas. */
+const VENDIDOS=['Adjudicado · esperando pago','Pago verificado (en custodia)','Entregado','Pagado al artista','Vendido a precio fijo'];
+const ptLabel=l=>`Lote ${l.n}: ${l.title}, de ${l.artist}. ${l.bids.length?'Puja actual':'Precio base'} ${usd(actual(l))}. ${l.end>Date.now()?'Abrir para ver la obra y pujar':'Cerrado'}`;
+function ptTicket(l){const t=l.end-Date.now(),b=l.bids[0];
+  return `<span class="t1"><span>LOTE #${pad(l.n)}</span>${t>0?'<span class="pt-vivo"><i></i><span class="pt-vt">EN VIVO</span></span>':'<span>CERRADO</span>'}</span>
+   <img class="pt-tkimg" src="${img(l)}" alt="" width="200" height="200" loading="lazy">
+   <span class="pt-ar">${esc(l.artist)}</span><span class="tt">${esc(l.title)}</span>
+   <span class="t3"><span><small>${b?'PUJA ACTUAL':'PRECIO BASE'}</small><b class="amt">${usd(actual(l))}</b></span><b data-cd="${l.n}">${fmt(t)}</b></span>
+   ${ME&&b&&b.p===ME.p?'<span class="pt-mio">VAS GANANDO</span>':''}`;}
+function ptPronto(){const l=LOTS.filter(x=>x.end>Date.now()).sort((a,b)=>a.end-b.end)[0];
+  if(!l)return `<div class="card"><p><b>El Drop #01 ya cerró.</b></p><p class="note">Mira más abajo el archivo con las obras vendidas.</p></div>`;
+  return `<div class="pt-pronto" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)}, de ${esc(l.artist)}" width="120" height="120">
+   <div><div class="mono"><b>LOTE #${pad(l.n)} · ${esc(l.artist)}</b> ${l.ext?'<span class="tag t-rojo">CIERRE EXTENDIDO</span>':''}</div><h3>${esc(l.title)}</h3>
+   <div class="mono">${l.bids.length?'PUJA LÍDER · POSTOR #'+pad(l.bids[0].p):'PRECIO BASE'} · <b>${usd(actual(l))}</b> · ${l.bids.length} pujas</div></div>
+   <div><span class="mono">CIERRA EN</span><b class="cd" data-cd="${l.n}">${fmt(l.end-Date.now())}</b><button type="button" class="btn b-rojo" data-abrir="${l.n}">Ver y pujar</button></div></div>`;}
+function ptFijo(){const it=[...OBRAS().filter(o=>o.estado==='venta').map(o=>({src:imgObra(o),t:o.title,a:o.autor,s:o.y+' · '+o.specs,v:o.precio,b:`comprarObra('${o.id}')`,k:'Portafolio'})),
+   ...LOTS.filter(l=>l.estado==='A la venta (precio fijo)').map(l=>({src:img(l),t:l.title,a:l.artist,s:l.y+' · '+l.specs,v:l.base,b:`comprar(${l.n})`,k:'Drop #01 · Lote #'+pad(l.n)}))];
+  if(!it.length)return `<div class="card"><p>Por ahora no hay obras a precio fijo. Vuelve después del cierre del Drop.</p></div>`;
+  return `<div class="lots">${it.map(o=>`<div class="card"><img class="pt-card-img" src="${o.src}" alt="${esc(o.t)}, de ${esc(o.a)} (obra de ejemplo)" loading="lazy" width="320" height="320">
+   <span class="tag t-gav">A PRECIO FIJO</span> <span class="mono note">${esc(o.k)}</span><h3 style="margin-top:8px">${esc(o.t)}</h3><p class="note" style="margin:4px 0 12px">${esc(o.a)} · ${esc(o.s)}</p>
+   <div class="row" style="justify-content:space-between"><b class="disp" style="font-size:1.8rem">${usd(o.v)}</b><button type="button" class="btn b-rojo" onclick="${o.b}">Comprar</button></div></div>`).join('')}</div>`;}
+function ptArchivo(){const it=[...LOTS.filter(l=>VENDIDOS.includes(l.estado)).map(l=>({src:img(l),t:l.title,a:l.artist,s:'Drop #01 · Lote #'+pad(l.n)+(l.estado==='Vendido a precio fijo'?' · precio fijo':' · a martillo'),v:l.estado==='Vendido a precio fijo'?l.base:(lead(l)||l.base)})),
+   ...OBRAS().filter(o=>o.estado==='Vendido a precio fijo').map(o=>({src:imgObra(o),t:o.title,a:o.autor,s:'Portafolio · precio fijo',v:o.precio}))];
+  if(!it.length)return `<div class="card"><p><b>El archivo empieza cuando cierre el Drop #01.</b></p><p class="note">Aquí quedan las obras vendidas, con el precio en que se vendieron.</p></div>`;
+  return `<div class="lots">${it.map(o=>`<div class="card pt-arch"><div class="pt-ai"><img src="${o.src}" alt="${esc(o.t)}, de ${esc(o.a)}" loading="lazy" width="320" height="320"><span class="pt-vendido" aria-hidden="true">VENDIDO</span></div>
+   <p class="mono note" style="margin:10px 0 2px">${esc(o.s)}</p><h3>${esc(o.t)}</h3><p class="note" style="margin:2px 0 6px">${esc(o.a)}</p><div class="kv"><span>VENDIDO EN</span><b>${usd(o.v)}</b></div></div>`).join('')}</div>`;}
+const proxCierre=()=>{const a=LOTS.filter(l=>l.end>Date.now());return a.length?Math.min(...a.map(l=>l.end)):0;};
+function vInicio(){const t=left(proxCierre()-Date.now())||{d:0,h:0,m:0,s:0};
+  return `<div class="pt-stage" id="pt-stage"><div class="pt-vp" id="pt-vp">
+  <section class="pt-hero" id="platabanda" aria-label="${esc(M.nombre)}: Drop #01 en vivo"><div class="pb-hero-copy pt-hero-copy">
+   <span class="pb-eyebrow"><span class="pb-live" aria-hidden="true"></span>EN VIVO · DROP #01</span>
+   <p class="pt-marca">${esc(M_UP)}</p>
+   <h1 class="disp">Arte venezolano en subasta, desde la platabanda.</h1>
+   <p class="lead">Seis obras originales, cada una en su gavera. Pujas con tu número de postor, pagas a ${esc(M.nombre)} y le pagamos al artista cuando la obra llega a tus manos.</p>
+   <div class="clockbig" aria-label="Tiempo para el próximo cierre"><div><b id="hd">${pad(t.d)}</b><span>DÍAS</span></div><div><b id="hh">${pad(t.h)}</b><span>HORAS</span></div><div><b id="hm">${pad(t.m)}</b><span>MIN</span></div><div><b id="hs">${pad(t.s)}</b><span>SEG</span></div></div>
+   <div class="row"><button type="button" class="btn b-rojo" data-pt="subasta">Ver las obras en subasta ↓</button><a class="btn b-line" href="#como-funciona">Cómo funciona</a></div>
+   <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo. Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos.</p>
+  </div><span class="pt-hint" aria-hidden="true">DESLIZA: LAS OBRAS ESTÁN EN LAS GAVERAS ↓</span></section>
+  <section class="pt-sub" id="en-subasta" aria-labelledby="pt-sub-h"><div class="pt-sub-head"><h2 id="pt-sub-h" class="disp">En subasta ahora</h2><p>Toca una gavera o su ticket para ver la obra de cerca, voltearla y pujar. Pujas simuladas de ejemplo.</p></div>
+   <ul class="pt-tks" id="pt-tks">${LOTS.map(l=>`<li class="pt-li" data-n="${l.n}" style="--gc:${l.gc}"><button type="button" class="pt-tk" data-abrir="${l.n}" aria-label="${esc(ptLabel(l))}">${ptTicket(l)}</button></li>`).join('')}</ul>
+  </section>
+  <div class="pt-ctrl"><button type="button" data-pt="luz" aria-pressed="false">LUZ · TARDE</button><button type="button" data-pt="sonido" aria-pressed="false">SONIDO · NO</button></div>
+  </div></div>
+  <div class="pt-secs">
+  <section class="wrap" id="sec-pronto" aria-labelledby="h-pronto"><h2 class="sec" id="h-pronto">CIERRA PRONTO</h2><p class="sub">Un lote cierra cada ${R.escalonadoMin} minutos. Una puja en los últimos ${R.antiSnipingMin} minutos le suma ${R.extensionMin} más a ese lote.</p><div id="pt-pronto">${ptPronto()}</div></section>
+  <section class="wrap" id="sec-artistas" aria-labelledby="h-art"><h2 class="sec" id="h-art">LOS ARTISTAS DEL DROP</h2><p class="sub">Cada piso de la casa es un artista con su portafolio: lo que está en subasta, lo que se vende a precio fijo y lo que solo se muestra.</p>
+   <div class="cards2">${ARTISTS.map(a=>`<div class="card"><div class="gavera" style="--gc:${LOTS[a.lotes[0]-1].gc};margin-bottom:14px"><img src="${img(LOTS[a.lotes[0]-1])}" alt="${esc(LOTS[a.lotes[0]-1].title)}, de ${esc(LOTS[a.lotes[0]-1].artist)}" loading="lazy"></div>
+    <h3>${esc(a.n)}</h3><p class="note" style="margin:4px 0">${esc(a.rol)}</p><p>${esc(a.bio)}</p><a class="btn b-line" href="#artistas">Ver su piso y portafolio →</a></div>`).join('')}</div></section>
+  <section class="wrap" id="sec-fijo" aria-labelledby="h-fijo"><h2 class="sec" id="h-fijo">A PRECIO FIJO</h2><p class="sub">Obras que puedes comprar ya, sin subasta. Precios de ejemplo; pagas el precio y nada más.</p><div id="pt-fijo">${ptFijo()}</div></section>
+  <section class="wrap" id="sec-taller" aria-labelledby="h-taller"><h2 class="sec" id="h-taller">DEL TALLER</h2><p class="sub">Estamos grabando fotos y videos reales de Sans y Cuarzo pintando en sus talleres. Aquí no ponemos fotos de banco ni imágenes hechas con IA: cuando estén listas, van aquí.</p>
+   <div class="pt-taller">${['Sans en su taller','Cuarzo en su taller','Del bastidor a la gavera'].map(c=>`<div class="pt-foto"><b>FOTO REAL PENDIENTE</b>${c}</div>`).join('')}</div></section>
+  <section class="wrap" id="sec-encargos" aria-labelledby="h-enc"><h2 class="sec" id="h-enc">ENCARGOS</h2><div class="pt-2col"><p class="sub" style="margin:0">¿Quieres una obra a medida? Pídesela a un artista fundador. Dejas el 50% de anticipo en custodia del pago; ${esc(M.nombre)} coordina precio, avances y entrega.</p><p><a class="btn b-rojo" href="#encargos">Pedir un encargo</a></p></div></section>
+  <section class="wrap" id="sec-como" aria-labelledby="h-como"><h2 class="sec" id="h-como">CÓMO FUNCIONA</h2><p class="sub">Cuatro pasos, sin letra pequeña.</p>
+   <div class="steps s4">${PASOS.map((s,i)=>`<div class="step"><b>${pad(i+1)}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div><p style="margin-top:16px"><a class="btn b-line" href="#como-funciona">Ver todas las reglas</a></p></section>
+  <section class="wrap" id="sec-proximo" aria-labelledby="h-prox"><h2 class="sec" id="h-prox">PRÓXIMO DROP</h2><div class="pt-2col">
+   <div><p class="sub">Fecha: <b style="color:var(--pap)">por anunciar</b>. Deja tus datos y te avisamos por WhatsApp cuando tenga fecha.</p><p class="note"><span class="tag t-rojo">PROTOTIPO</span> No escribas datos reales; no se guarda nada.</p></div>
+   <form id="pt-espera" onsubmit="return ptEspera(event)"><label class="f">Nombre<input name="n" required autocomplete="name"></label><label class="f">WhatsApp<input name="w" required inputmode="tel" placeholder="+58 4xx xxx xxxx" autocomplete="tel"></label>
+    <label class="f">Ciudad<input name="c" required autocomplete="address-level2"></label><button class="btn b-rojo">Avísame por WhatsApp</button></form></div></section>
+  <section class="wrap" id="sec-archivo" aria-labelledby="h-arch"><h2 class="sec" id="h-arch">ARCHIVO DE DROPS</h2><p class="sub">Las obras vendidas, con el precio en que se vendieron.</p><div id="pt-archivo">${ptArchivo()}</div></section>
+  <section class="wrap" id="sec-verificar" aria-labelledby="h-ver"><h2 class="sec" id="h-ver">VERIFICAR CERTIFICADO</h2><p class="sub">Cada obra lleva un certificado en papel bond con tinta roja y un código. Escríbelo aquí (ejemplo: PLT-01-L01).</p>
+   <form class="inp" style="max-width:520px" onsubmit="event.preventDefault();setVQ(this.q.value)"><input name="q" placeholder="PLT-01-L01" aria-label="Código del certificado" required><button class="btn b-rojo">Verificar</button></form></section>
+  <section class="wrap" id="sec-guaira" aria-labelledby="h-gua"><h2 class="sec" id="h-gua">10% LA GUAIRA</h2><div class="pt-2col"><p class="sub" style="margin:0">De cada $100 que se venden, $10 van al programa La Guaira. El mecanismo se anuncia antes del cierre del Drop #01.</p><p><a class="btn b-line" href="#la-guaira">Cómo va el programa</a></p></div></section>
+  <section class="wrap" id="sec-postular" aria-labelledby="h-post"><h2 class="sec" id="h-post">PARA ARTISTAS</h2><div class="pt-2col"><p class="sub" style="margin:0">¿Pintas? Publicar no cuesta nada. Si la obra se vende, recibes ${Math.round(R.artista*100)}% del precio y ${esc(M.nombre)} se encarga del cobro, la custodia del pago y la entrega.</p><p><a class="btn b-rojo" href="#artistas-postular">Postúlate al próximo Drop</a></p></div></section>
+  </div>`;}
+window.ptEspera=e=>{e.preventDefault();const f=e.target;WAIT.push({n:f.n.value.trim(),w:f.w.value.trim(),c:f.c.value.trim(),t:Date.now()});f.reset();
+  toast('ESTÁS EN LA LISTA DEL PRÓXIMO DROP','Te avisamos por WhatsApp cuando tenga fecha.');return false;};
+
+/* Reverso de la obra para el 3D: tela cruda, bastidor de pino con travesaño y grapas, y la etiqueta del certificado en papel bond con tinta roja. */
+function reversoObra(l){if(l.rev)return l.rev;const S=1024,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+  let sd=l.n*977+13;const r=()=>{sd=(sd*9301+49297)%233280;return sd/233280;};
+  x.fillStyle='#d6c9ae';x.fillRect(0,0,S,S);
+  for(let i=0;i<S;i+=3){x.fillStyle=`rgba(90,70,40,${.03+r()*.05})`;x.fillRect(0,i,S,1);x.fillStyle=`rgba(90,70,40,${.03+r()*.04})`;x.fillRect(i,0,1,S);}
+  for(let i=0;i<2600;i++){x.fillStyle=r()>.5?'rgba(255,255,255,.09)':'rgba(60,40,20,.09)';x.fillRect(r()*S,r()*S,2+r()*5,1.2);}
+  const liston=(X,Y,W,H)=>{const v=H>W,g=x.createLinearGradient(X,Y,v?X+W:X,v?Y:Y+H);g.addColorStop(0,'#b88a50');g.addColorStop(.45,'#dcb87f');g.addColorStop(1,'#a57640');
+    x.fillStyle=g;x.fillRect(X,Y,W,H);x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.strokeStyle='rgba(115,72,30,.32)';x.lineWidth=1.6;
+    for(let k=0;k<16;k++){const o=r()*(v?W:H),f=r()*6;x.beginPath();for(let t=0;t<=(v?H:W);t+=20){const w=o+Math.sin(t/(70+k*9)+f)*3.5;v?x.lineTo(X+w,Y+t):x.lineTo(X+t,Y+w);}x.stroke();}
+    const kx=X+(v?W/2:W*(.2+r()*.6)),ky=Y+(v?H*(.2+r()*.6):H/2);x.fillStyle='rgba(120,70,30,.45)';x.beginPath();x.ellipse(kx,ky,v?9:20,v?20:9,0,0,7);x.fill();x.restore();
+    x.strokeStyle='rgba(60,35,15,.55)';x.lineWidth=2;x.strokeRect(X+1,Y+1,W-2,H-2);};
+  const M0=24,B=80;
+  liston(M0,M0,S-2*M0,B);liston(M0,S-M0-B,S-2*M0,B);liston(M0,M0+B,B,S-2*M0-2*B);liston(S-M0-B,M0+B,B,S-2*M0-2*B);
+  liston(M0+B,360,S-2*M0-2*B,62); // travesaño
+  // tela doblada sobre el bastidor y grapas
+  x.fillStyle='rgba(205,190,160,.96)';x.fillRect(M0,M0,S-2*M0,30);x.fillRect(M0,S-M0-30,S-2*M0,30);x.fillRect(M0,M0,30,S-2*M0);x.fillRect(S-M0-30,M0,30,S-2*M0);
+  x.strokeStyle='rgba(90,70,40,.35)';x.lineWidth=2;x.strokeRect(M0+30,M0+30,S-2*M0-60,S-2*M0-60);
+  const grapa=(X,Y,v)=>{x.fillStyle='#8d9196';v?x.fillRect(X-2,Y-11,5,22):x.fillRect(X-11,Y-2,22,5);x.fillStyle='rgba(255,255,255,.5)';v?x.fillRect(X-2,Y-11,1.5,22):x.fillRect(X-11,Y-2,22,1.5);};
+  for(let t=90;t<S-80;t+=72){grapa(t,M0+16,0);grapa(t,S-M0-16,0);grapa(M0+16,t,1);grapa(S-M0-16,t,1);}
+  // etiqueta del certificado (talonario, papel bond, tinta roja)
+  const LX=200,LY=470,LW=624,LH=400;x.save();x.translate(LX+LW/2,LY+LH/2);x.rotate(-.025);x.translate(-LW/2,-LH/2);
+  x.fillStyle='rgba(0,0,0,.18)';x.fillRect(6,8,LW,LH);x.fillStyle='#f5f2ea';x.fillRect(0,0,LW,LH);
+  x.fillStyle='#d6c9ae';for(let i=10;i<LW;i+=18){x.beginPath();x.arc(i,0,4,0,7);x.fill();}
+  x.fillStyle='#D62828';x.fillRect(28,86,LW-56,6);
+  const fit=(t,f,max,z)=>{do{x.font=f.replace('$',z);}while(x.measureText(t).width>max&&--z>9);};
+  x.fillStyle='#0B0B0B';x.textAlign='left';x.textBaseline='alphabetic';
+  fit('CERTIFICADO DE AUTENTICIDAD','400 $px Anton, Impact, sans-serif',LW-56,44);x.fillText('CERTIFICADO DE AUTENTICIDAD',28,70);
+  const ln=[['N.º '+l.code,'700'],['LOTE #'+pad(l.n)+' · DROP #01','400'],['OBRA: '+l.title.toUpperCase()+' ('+l.y+')','700'],['ARTISTA: '+l.artist,'400'],[l.specs.toUpperCase(),'400']];
+  ln.forEach(([t,w],i)=>{fit(t,w+' $px "JetBrains Mono", monospace',LW-56,21);x.fillText(t,28,130+i*34);});
+  x.strokeStyle='rgba(11,11,11,.55)';x.setLineDash([6,5]);x.lineWidth=2;x.beginPath();x.moveTo(28,LH-46);x.lineTo(300,LH-46);x.stroke();x.setLineDash([]);
+  x.font='700 15px "JetBrains Mono", monospace';x.fillText('FIRMA DEL ARTISTA',28,LH-24);
+  x.save();x.translate(LW-96,LH-70);x.rotate(-.21);x.globalAlpha=.85;x.strokeStyle='#D62828';x.lineWidth=5;x.beginPath();x.arc(0,0,62,0,7);x.stroke();x.lineWidth=2;x.beginPath();x.arc(0,0,53,0,7);x.stroke();
+  x.fillStyle='#D62828';x.textAlign='center';fit(M_UP,'700 $px "JetBrains Mono", monospace',90,18);x.fillText(M_UP,0,-6);x.font='700 12px "JetBrains Mono", monospace';x.fillText('OBRA',0,13);x.fillText('ORIGINAL',0,28);x.restore();
+  x.restore();return l.rev=c;}
+const reversoURL=l=>l.revURL||(l.revURL=reversoObra(l).toDataURL('image/jpeg',.88));
+
+/* Sonido ambiente sintetizado (WebAudio, sin archivos): brisa y zumbido lejano de ciudad. Apagado por defecto. */
+const sonido=(()=>{let ctx=null,g,lp,on=false;
+  function crear(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;ctx=new A();
+    const len=ctx.sampleRate*4,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);let u=0;
+    for(let i=0;i<len;i++){u=(u+.02*(Math.random()*2-1))/1.02;d[i]=u*3.5;}
+    const src=ctx.createBufferSource();src.buffer=buf;src.loop=true;lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;
+    const wg=ctx.createGain();wg.gain.value=.55;const lfo=ctx.createOscillator();lfo.frequency.value=.11;const lg=ctx.createGain();lg.gain.value=.3;lfo.connect(lg).connect(wg.gain);
+    src.connect(lp).connect(wg);
+    const hum=ctx.createOscillator();hum.type='sawtooth';hum.frequency.value=57;const hl=ctx.createBiquadFilter();hl.type='lowpass';hl.frequency.value=160;const hg=ctx.createGain();hg.gain.value=.045;hum.connect(hl).connect(hg);
+    g=ctx.createGain();g.gain.value=0;wg.connect(g);hg.connect(g);g.connect(ctx.destination);src.start();lfo.start();hum.start();return true;}
+  function poner(v){if(v===on)return on;if(v&&!ctx&&!crear())return false;on=v;if(!ctx)return on;
+    if(on)ctx.resume();g.gain.setTargetAtTime(on?.35:0,ctx.currentTime,.35);if(!on)setTimeout(()=>{if(!on&&ctx)ctx.suspend();},900);return on;}
+  return{poner,on:()=>on,progreso(p){if(on&&lp)lp.frequency.setTargetAtTime(380+p*900,ctx.currentTime,.3);},tab(h){if(ctx&&on)h?ctx.suspend():ctx.resume();}};
+})();
 
 function vLote(n,side){const l=LOTS.find(x=>x.n===+n);if(!l)return vInicio();const t=l.end-Date.now();const sp=guairaSplit(minNext(l));const inc=incremento(actual(l));
   const mine=ME&&l.bids.length&&l.bids[0].p===ME.p;
@@ -522,7 +856,12 @@ function vLote(n,side){const l=LOTS.find(x=>x.n===+n);if(!l)return vInicio();con
 window.comprar=n=>{const l=LOTS.find(x=>x.n===n);if(!ME)return openRegister(()=>comprar(n));
  modal(`<div class="hz"></div><div class="pin"><h3>Comprar a precio fijo</h3><div class="ticket" style="margin:12px 0"><div class="t1"><span>LOTE #${pad(l.n)} · POSTOR #${pad(ME.p)}</span><span>PRECIO FIJO</span></div><div class="tt">${esc(l.title.toUpperCase())}</div><div class="t3"><span>TOTAL</span><span class="amt">${usd(l.base)}</span></div></div>
  <p class="note">Te escribimos por WhatsApp con los datos de pago. Tienes ${R.horasPago} h; ${esc(M.nombre)} guarda el dinero hasta que confirmes la entrega.</p><div class="row"><button class="btn b-rojo" id="okbuy">Confirmar compra</button><button class="btn b-line" onclick="closeModal()">Cancelar</button></div></div>`);
- $('#okbuy').onclick=()=>{l.estado='Vendido a precio fijo';closeModal();toast('LOTE #'+pad(n)+' RESERVADO','Pago pendiente de verificar · '+usd(l.base));render();};};
+ $('#okbuy').onclick=()=>{l.estado='Vendido a precio fijo';closeModal();toast('LOTE #'+pad(n)+' RESERVADO','Pago pendiente de verificar · '+usd(l.base));refrescar();};};
+window.comprarObra=id=>{const o=OBRAS().find(x=>x.id===id);if(!o||o.estado!=='venta')return;if(!ME)return openRegister(()=>comprarObra(id));
+ modal(`<div class="hz"></div><div class="pin"><h3>Comprar a precio fijo</h3><div class="ticket" style="margin:12px 0"><div class="t1"><span>${esc(o.id)} · POSTOR #${pad(ME.p)}</span><span>PRECIO FIJO</span></div><div class="tt">${esc(o.title.toUpperCase())}</div><div class="t3"><span>${esc(o.autor)} · ${o.y}</span><span class="amt">${usd(o.precio)}</span></div></div>
+ <p class="note">Precio de ejemplo. Te escribimos por WhatsApp con los datos de pago. Tienes ${R.horasPago} h; ${esc(M.nombre)} guarda el dinero (custodia del pago) hasta que confirmes la entrega. Solo envíos nacionales.</p><div class="row"><button class="btn b-rojo" id="okbuy">Confirmar compra</button><button class="btn b-line" onclick="closeModal()">Cancelar</button></div></div>`);
+ $('#okbuy').onclick=()=>{o.estado='Vendido a precio fijo';closeModal();toast(o.title.toUpperCase()+' RESERVADA','Pago pendiente de verificar · '+usd(o.precio));
+  if(portada.activa())portada.actualizar();else{const y=scrollY;render();scrollTo(0,y);}};};
 function vEncargos(){return `<section class="wrap"><h2 class="sec">ENCARGOS</h2><p class="sub">Pídele una obra a medida a un artista fundador. ${esc(M.nombre)} coordina el precio, el anticipo del 50% (en custodia) y la entrega.</p>
  <div class="calc"><form id="encf"><label class="f">Artista<select name="a"><option>SANS</option><option>CUARZO</option></select></label>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Ancho (cm)<input name="w" type="number" value="80" min="20" required></label><label class="f">Alto (cm)<input name="h" type="number" value="100" min="20" required></label></div>
@@ -541,11 +880,6 @@ function certHTML(l){return `<div class="cert" aria-label="Certificado de autent
   <div>N.º <b>${l.code}</b></div><div>LOTE #${pad(l.n)} · DROP #01</div><div>OBRA: ${esc(l.title.toUpperCase())} (${l.y})</div><div>ARTISTA: ${esc(l.artist)}</div><div>${esc(l.specs.toUpperCase())}</div>
   <div style="margin-top:8px">ESTADO: ${l.estado.toUpperCase()}</div><div>VERIFICA ESTE CÓDIGO EN LA WEB › VERIFICAR CERTIFICADO</div>
   <div class="firma">FIRMA DEL ARTISTA</div><div class="sello">${esc(M_UP)}<br>OBRA<br>ORIGINAL</div></div>`;}
-
-function vArtistas(){return `<section class="wrap"><h2 class="sec">ARTISTAS DEL DROP #01</h2><p class="sub">Sans y Cuarzo son artistas fundadores. Sus páginas personales son independientes; aquí solo vive su lote activo.</p>
-  <div class="cards2">${ARTISTS.map(a=>`<div class="card"><div class="gavera" style="--gc:${LOTS[a.lotes[0]-1].gc};margin-bottom:14px"><img src="${img(LOTS[a.lotes[0]-1])}" alt="Obra de ${esc(a.n)}"></div>
-   <h3>${esc(a.n)}</h3>${a.n!=='Invitados'?'<span class="sealf">ARTISTA FUNDADOR '+esc(M_UP)+'</span>':''}<p class="note" style="margin:4px 0">${esc(a.real)} · ${esc(a.rol)}</p><p>${esc(a.bio)}</p>
-   <div class="row">${a.lotes.map(n=>`<a class="btn b-line" href="#lote-${n}">Lote #${pad(n)}</a>`).join('')}</div></div>`).join('')}</div></section>`;}
 
 function vComo(){return `<section class="wrap"><h2 class="sec">CÓMO FUNCIONA</h2><p class="sub">Reglas claras antes de pujar. Sin letra pequeña.</p>
  <div class="scroll"><table class="t stack"><thead><tr><th>Regla</th><th>Cómo es</th></tr></thead><tbody>
@@ -601,6 +935,8 @@ function vPanel(){
  <tr><td><b>Total</b></td><td></td><td class="n"><b>${usd(ham)}</b></td><td class="n"><b>${usd(s('comprador'))}</b></td><td class="n"><b>${usd(s('artista'))}</b></td><td class="n"><b>${usd(s('guaira'))}</b></td><td class="n"><b>${usd(s('plat'))}</b></td><td></td><td></td></tr>
  </tbody></table></div>
  <h3 style="margin-top:22px">Encargos recibidos</h3><div class="scroll"><table class="t stack"><thead><tr><th>Artista</th><th>Medidas</th><th class="n">Presupuesto</th><th>Cliente</th></tr></thead><tbody>${ENC.map(e=>`<tr><td>${esc(e.a)}</td><td>${esc(e.m)} cm</td><td class="n">${usd(e.b)}</td><td>${esc(e.n)}</td></tr>`).join('')||'<tr><td colspan="4" class="note">Sin solicitudes todavía (prueba la página Encargos).</td></tr>'}</tbody></table></div>
+ <h3 style="margin-top:22px">Portafolio vendido a precio fijo</h3><div class="scroll"><table class="t stack"><thead><tr><th>Obra</th><th>Artista</th><th class="n">Precio</th><th class="n">Artista</th><th class="n">La Guaira</th><th class="n">${esc(M.nombre)}</th></tr></thead><tbody>${OBRAS().filter(o=>o.estado==='Vendido a precio fijo').map(o=>{const sp=guairaSplit(o.precio);return `<tr><td>${esc(o.id)} ${esc(o.title)}</td><td>${esc(o.autor)}</td><td class="n">${usd(o.precio)}</td><td class="n">${usd(sp.artista)}</td><td class="n">${usd(sp.guaira)}</td><td class="n">${usd(sp.plat)}</td></tr>`;}).join('')||'<tr><td colspan="6" class="note">Sin ventas de portafolio todavía (prueba "A precio fijo" en el inicio).</td></tr>'}</tbody></table></div>
+ <h3 style="margin-top:22px">Lista de espera · próximo Drop</h3><div class="scroll"><table class="t stack"><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Ciudad</th><th>Cuándo</th></tr></thead><tbody>${WAIT.map(w=>`<tr><td>${esc(w.n)}</td><td>${esc(w.w)}</td><td>${esc(w.c)}</td><td>${ago(w.t)}</td></tr>`).join('')||'<tr><td colspan="4" class="note">Nadie todavía (prueba el formulario "Próximo Drop" en el inicio).</td></tr>'}</tbody></table></div>
  <div class="row" style="margin-top:14px"><button class="btn b-line" onclick="acelerar()">Probar cierre: primer lote cierra en 90 s</button><button class="btn b-line" onclick="cerrarTodo()">Cerrar el Drop ahora</button></div>
  <p class="note">Reparto: artista ${Math.round(R.artista*100)}%, ${esc(M.nombre)} ${Math.round(R.plataforma*100)}%, La Guaira ${Math.round(R.guaira*100)}%. Costos del mes: infraestructura $46.5 + certificados $3 por lote + colchón de 10%. No incluye el tiempo de ustedes ni publicidad (la Fase 1 es orgánica).</p></section>`;}
 window.setEstado=(n,v)=>{LOTS.find(x=>x.n===n).estado=v;toast('LOTE #'+pad(n)+': '+v.toUpperCase());};
@@ -614,9 +950,18 @@ window.cerrarTodo=()=>{LOTS.forEach(l=>{l.end=Date.now()-1;if(l.estado==='En sub
   <p class="note">Te escribimos por WhatsApp con los datos de pago (Pago Móvil, transferencia, Zelle o USDT). ${esc(M.nombre)} guarda el dinero hasta que confirmes la entrega.</p><button class="btn b-rojo" onclick="closeModal()">Entendido</button></div>`);}
  else toast('DROP #01 CERRADO','Los lotes con pujas quedan adjudicados al postor líder.');};
 
-/* ================= Recorrido 3D de inicio =================
+/* ¿Puede este equipo con el 3D? ?3d=0 fuerza el plan B y ?3d=1 fuerza el 3D. */
+function puede3D(){
+  const q=new URLSearchParams(location.search).get('3d');if(q==='0')return false;if(q==='1')return true;
+  // La regla de gama baja aplica solo a celulares; en computadoras basta con tener WebGL.
+  const cel=navigator.userAgentData?navigator.userAgentData.mobile:/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
+  const n=navigator.hardwareConcurrency,m=navigator.deviceMemory;
+  if(cel&&((n&&n<=4)||(m&&m<=2)))return false;
+  try{const c=document.createElement('canvas');return !!(window.WebGL2RenderingContext&&c.getContext('webgl2'));}catch(e){return false;}
+}
+/* ================= Casa de los artistas (#artistas): recorrido 3D =================
    El motor (mvp/3d/platabanda3d.js) va copiado tal cual de referencias/platabanda-3d.
-   Se crea UNA sola escena, la primera vez que se muestra el inicio; fuera del inicio se pausa y se oculta.
+   Se crea UNA sola escena, la primera vez que se muestra #artistas; fuera de esa vista se pausa y se oculta.
    Plan B: sin WebGL o en celulares de gama baja no se descarga el 3D (fondo fijo, todo legible).
    Para probar: ?3d=0 fuerza el plan B y ?3d=1 fuerza el 3D. */
 const casa=(()=>{
@@ -624,14 +969,6 @@ const casa=(()=>{
   const botones=[...document.querySelectorAll('.pb-ascensor [data-ir]')];
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pb=null,estado='nuevo',activa=false,anchors=[0];
-  function puede3D(){
-    const q=new URLSearchParams(location.search).get('3d');if(q==='0')return false;if(q==='1')return true;
-    // La regla de gama baja aplica solo a celulares; en computadoras basta con tener WebGL.
-    const cel=navigator.userAgentData?navigator.userAgentData.mobile:/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
-    const n=navigator.hardwareConcurrency,m=navigator.deviceMemory;
-    if(cel&&((n&&n<=4)||(m&&m<=2)))return false;
-    try{const c=document.createElement('canvas');return !!(window.WebGL2RenderingContext&&c.getContext('webgl2'));}catch(e){return false;}
-  }
   // Pausa sin tocar el motor: el motor se detiene cuando document.hidden es true (evento visibilitychange).
   function pausar(p){
     if(!pb)return;
@@ -669,30 +1006,200 @@ const casa=(()=>{
     }catch(err){console.warn('Recorrido 3D no disponible; se muestra el fondo fijo.',err);estado='no3d';body.classList.add('no3d');body.classList.remove('con3d');if(activa){medir();onScroll();}}
   }
   // La llama render() después de pintar cada vista.
-  function vista(esInicio,h){
-    const antes=activa;activa=esInicio;body.classList.toggle('v-inicio',esInicio);
-    if(!esInicio){guau.classList.remove('on');if(antes&&estado==='listo')pausar(true);return;}
+  function vista(esCasa){
+    const antes=activa;activa=esCasa;body.classList.toggle('v-casa',esCasa);
+    if(!esCasa){guau.classList.remove('on');if(antes&&estado==='listo')pausar(true);return;}
     if(estado==='nuevo'){if(puede3D())cargar();else{estado='no3d';body.classList.add('no3d');}}
     else if(estado==='listo'&&!antes)pausar(false);
-    requestAnimationFrame(()=>{medir();if(h==='lotes')scrollTo({top:anchors[1]||0});if(pb&&!antes)pb.jump(progreso());onScroll();});
+    requestAnimationFrame(()=>{medir();if(pb&&!antes)pb.jump(progreso());onScroll();});
   }
-  return{vista};
+  return{vista,_prueba:{pb:()=>pb,estado:()=>estado,activa:()=>activa}};
+})();
+
+/* ================= Portada 3D: la platabanda (#inicio) =================
+   Motor: mvp/3d/portada3d.js (createPortada). Se descarga solo cuando se muestra el inicio y el equipo puede con el 3D.
+   El canvas #pt-canvas y el panel #pt-panel viven fuera de #app: render() nunca los destruye.
+   Pausa propia (api.pause/resume); la visibilidad real de la pestaña se lee del getter de Document.prototype,
+   porque la casa de artistas sobrescribe document.hidden para dormir su motor. */
+const portada=(()=>{
+  const body=document.body,canvas=$('#pt-canvas'),panel=$('#pt-panel'),velo=$('#pt-velo');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,mqMovil=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
+  const HG=Object.getOwnPropertyDescriptor(Document.prototype,'hidden'),oculto=()=>HG&&HG.get?HG.get.call(document):false;
+  let api=null,estado='nuevo',activa=false,visible=false,corriendo=null,raf=0,foco=0,lado='front',p=0,mood='tarde',simT=0,abiertos=-1,volverA=null;
+  const el={};
+  const mios=()=>LOTS.filter(l=>ME&&l.bids[0]&&l.bids[0].p===ME.p).map(l=>l.n);
+  function medidas(){const h=$('header').offsetHeight,c=$('.cinta').offsetHeight,s=document.documentElement.style;s.setProperty('--hdr',h+'px');s.setProperty('--top0',(h+c)+'px');}
+  function bind(){el.stage=$('#pt-stage');el.vp=$('#pt-vp');el.hero=$('#app .pt-hero-copy');el.hint=$('#app .pt-hint');el.sub=$('#en-subasta');el.lis=[...document.querySelectorAll('#pt-tks .pt-li')];el.ctrl=$('#app .pt-ctrl');}
+  // mientras carga el 3D, los tickets se reparten en una fila (o 3×2 en celular) donde estarán las gaveras
+  const fake=n=>innerWidth/innerHeight>=1.1?{x:(n-.5)/6,y:.7,visible:true}:{x:((n-1)%3+.5)/3,y:n<=3?.5:.73,visible:true};
+  function tope(){return Math.max(1,(el.stage.offsetHeight-innerHeight)*.78);}
+  // Un cuadro: primero todas las lecturas de layout y después todas las escrituras (sin layouts forzados en medio).
+  let pSon=-1;
+  function frame(){
+    if(!activa||!el.stage||estado==='no3d')return;
+    const wr=el.stage.getBoundingClientRect(),vr=el.vp.getBoundingClientRect(),vh=innerHeight,top=tope();
+    const cw=api?canvas.clientWidth||document.documentElement.clientWidth:document.documentElement.clientWidth,ch=api?canvas.clientHeight||vh:vh;
+    const med=el.lis.map(li=>[li.offsetWidth,li.offsetHeight]),ctrlTop=el.ctrl?el.ctrl.offsetTop:vh-60;
+    if(!foco)p=Math.min(1,Math.max(0,-wr.top/top));
+    const vis=wr.bottom>0&&wr.top<vh;
+    const ty=vr.top<0?vr.top:0,cr={left:0,top:api?ty:0,width:cw,height:ch};
+    const tr=ty?`translateY(${ty}px)`:'';if(canvas.style.transform!==tr)canvas.style.transform=tr;
+    if(canvas.classList.contains('fuera')===vis)canvas.classList.toggle('fuera',!vis);
+    if(api&&!foco)api.setProgress(p);
+    if(Math.abs(p-pSon)>.004){pSon=p;sonido.progreso(p);}
+    const ho=Math.max(0,1-p*2.4),to=Math.min(1,Math.max(0,(p-.55)/.3));
+    el.hero.style.opacity=ho;el.hero.classList.toggle('apagado',ho<.3);if(el.hint)el.hint.style.opacity=ho;
+    el.sub.style.opacity=foco?0:to;el.sub.classList.toggle('apagado',to<.5||!!foco);
+    // Celular (3×2): un ticket debajo de cada gavera taparía la fila de abajo, así que van en un muelle 3×2
+    // al pie de la escena, en el mismo orden que las gaveras. En pantallas anchas, cada ticket bajo su gavera.
+    const angosto=cw/ch<1.1,hMax=Math.max(...med.map(m=>m[1]),0),gap=6,dockTop=ctrlTop-10-2*hMax-gap;
+    el.lis.forEach((li,i)=>{const n=+li.dataset.n,a=api?api.anchor(n):fake(n);
+      if(!a||!a.visible){li.classList.add('fuera');return;}li.classList.remove('fuera');
+      const [w,h]=med[i];let X,Y;
+      if(angosto){X=vr.width*(((n-1)%3)+.5)/3;Y=dockTop+(n>3?hMax+gap:0);}
+      else{X=cr.left+a.x*cr.width-vr.left;Y=cr.top+a.y*cr.height-vr.top;}
+      X=Math.min(vr.width-w/2-8,Math.max(w/2+8,X));Y=Math.max(8,Math.min(vr.height-h-64,Y));
+      const t=`translate(${Math.round(X-w/2)}px,${Math.round(Y)}px)`;if(li.style.transform!==t)li.style.transform=t;});
+    if(vis!==visible){visible=vis;sync();}
+  }
+  function loop(){raf=0;if(corriendo){frame();raf=requestAnimationFrame(loop);}}
+  function sync(){const run=activa&&estado==='listo'&&!oculto()&&(visible||!!foco);
+    if(run===corriendo)return;corriendo=run;
+    if(run){api.resume();if(!raf)raf=requestAnimationFrame(loop);}else if(api)api.pause();}
+  function planB(){estado='no3d';api=null;body.classList.remove('pt-con3d');body.classList.add('pt-no3d');canvas.style.transform='';}
+  async function cargar(){estado='cargando';
+    try{
+      await Promise.race([Promise.all(['400 40px Anton','700 20px "JetBrains Mono"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]);
+      const lots=await Promise.all(LOTS.map(async l=>{const im=new Image();im.src=pint(l.style,firmaLote(l),1536);await im.decode();return{n:l.n,front:im,back:reversoObra(l),color:l.gc};}));
+      const {createPortada}=await import('./3d/portada3d.js');
+      api=await createPortada(canvas,{lots,onSelect:n=>abrir(n),onArtClick:()=>voltear(),onBackground:()=>cerrar()});
+      estado='listo';body.classList.add('pt-con3d');requestAnimationFrame(()=>canvas.classList.add('listo'));
+      api.setMood(mood);api.setLeading(mios());corriendo=null;
+      if(activa){api.resize();frame();}
+      sync();
+    }catch(err){console.warn('Portada 3D no disponible; se muestra el plan B.',err);planB();}
+  }
+  function irSubasta(inst){if(!el.stage)return;const b=inst||reduce?'auto':'smooth';
+    if(estado==='no3d')return el.sub.scrollIntoView({behavior:b});
+    scrollTo({top:scrollY+el.stage.getBoundingClientRect().top+tope()+4,behavior:b});}
+  /* --- panel de la obra enfocada --- */
+  function dinamico(l){const t=l.end-Date.now(),b=l.bids[0],mine=ME&&b&&b.p===ME.p,inc=incremento(actual(l)),mn=minNext(l);
+    return `<div class="kv"><span>${b?'PUJA LÍDER · POSTOR #'+pad(b.p):'PRECIO BASE'}</span>${l.ext?'<span class="tag t-rojo">CIERRE EXTENDIDO</span>':''}</div>
+     <div class="big">${usd(actual(l))} <span style="font-size:1rem">USD</span></div>${mine?'<p class="pt-mine">VAS GANANDO ESTE LOTE</p>':''}
+     <div class="kv"><span>CIERRA EN</span><b data-cd="${l.n}">${fmt(t)}</b></div><div class="kv"><span>INCREMENTO MÍNIMO</span><b>${usd(inc)}</b></div>
+     ${t>0?`<div class="quick">${[0,inc,inc*3].map(d=>`<button type="button" data-puja="${mn+d}">${usd(mn+d)}</button>`).join('')}</div>`
+      :(l.estado==='A la venta (precio fijo)'?`<button class="btn b-rojo" style="width:100%;justify-content:center" onclick="comprar(${l.n})">COMPRAR A ${usd(l.base)}</button>`:`<p class="mono">LOTE CERRADO · ${esc(l.estado.toUpperCase())}</p>`)}
+     <p class="note">${ME?'Pujas como <b>POSTOR #'+pad(ME.p)+'</b>.':'Te pediremos registrarte al pujar.'} Pagas exactamente tu puja, sin cargos extra.</p>
+     <ul class="book">${l.bids.slice(0,4).map(b=>`<li><span>POSTOR #${pad(b.p)}${ME&&b.p===ME.p?' (TÚ)':''}</span><span>${usd(b.v)} · ${ago(b.t)}</span></li>`).join('')||'<li>Sin pujas todavía</li>'}</ul>`;}
+  function panelHTML(l){const t=l.end-Date.now();panel.setAttribute('aria-label','Lote '+l.n+': '+l.title);panel.style.setProperty('--gc',l.gc);
+    panel.innerHTML=`<div class="hz"></div><div class="pin">
+     <div class="pt-ph"><span class="tag t-gav">LOTE #${pad(l.n)} · DROP #01</span><button type="button" class="pt-x" data-pt="cerrar" aria-label="Cerrar la obra y volver a las gaveras">CERRAR ✕</button></div>
+     <p class="mono" style="font-size:.8rem;color:var(--mut);margin:.8em 0 0">${esc(l.artist)} · ${esc(l.role.toUpperCase())}</p>
+     <h2>${esc(l.title)} (${l.y})</h2><p class="mono" style="color:var(--mut);font-size:.8rem;margin:0">${esc(l.specs)} · Pieza única</p>
+     <div class="pt-pv"><img id="pt-pvimg" src="${img(l)}" alt="${esc(l.title)}, de ${esc(l.artist)}: frente de la obra"></div>
+     <div class="flip"><button type="button" data-pt="frente" aria-pressed="true">VER FRENTE</button><button type="button" data-pt="reverso" aria-pressed="false">VER REVERSO</button></div>
+     <div class="pt-zoom"><button type="button" data-pt="zoom-" aria-label="Alejar la obra">ALEJAR −</button><button type="button" data-pt="zoom+" aria-label="Acercar la obra">ACERCAR +</button></div>
+     <p style="font-size:.92rem;margin:.2em 0 .8em">${esc(l.desc)}</p>
+     <div id="pt-din" aria-live="polite">${dinamico(l)}</div>
+     <div class="inp" id="pt-inp" style="margin-top:10px${t>0?'':';display:none'}"><input id="pt-bid" type="number" inputmode="numeric" min="${minNext(l)}" step="${incremento(actual(l))}" value="${minNext(l)}" aria-label="Monto de tu puja en USD"><button type="button" class="btn b-rojo" data-pt="pujar">PUJAR</button></div>
+     <p class="note">Prototipo: otros postores de ejemplo pujan solos de vez en cuando. De cada $100: $55 al artista, $35 a ${esc(M.nombre)} y $10 a La Guaira.</p>
+     <a class="btn b-line" href="#lote-${l.n}">Ficha completa →</a></div>`;}
+  function voltear(s){if(!foco)return;lado=s||(lado==='front'?'back':'front');if(api)api.flip(lado);
+    const l=LOTS.find(x=>x.n===foco),im=$('#pt-pvimg');
+    if(im){im.src=lado==='back'?reversoURL(l):img(l);im.alt=l.title+', de '+l.artist+(lado==='back'?': reverso con el certificado':': frente de la obra');}
+    panel.querySelectorAll('[data-pt="frente"],[data-pt="reverso"]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.pt==='reverso')===(lado==='back'))));}
+  function abrir(n){const l=LOTS.find(x=>x.n===n);if(!l||!activa)return;
+    if(api&&(!visible||p<.98)){irSubasta(true);frame();}
+    if(foco&&api)api.release();
+    if(!foco)volverA=document.activeElement;
+    foco=n;lado='front';panelHTML(l);panel.classList.add('on');panel.classList.toggle('sin3d',!api);velo.classList.toggle('on',!api);
+    body.classList.add('pt-foco');document.documentElement.classList.add('pt-lock');
+    if(api)api.focus(n,mqMovil.matches?{shiftX:0,shiftY:-.2}:{shiftX:-.17,shiftY:0});
+    frame();sync();
+    setTimeout(()=>{const b=panel.querySelector('.pt-x');b&&b.focus({preventScroll:true});},40);}
+  function cerrar(rapido){if(!foco)return;const n=foco;foco=0;if(api)api.release();
+    panel.classList.remove('on');velo.classList.remove('on');body.classList.remove('pt-foco');document.documentElement.classList.remove('pt-lock');
+    if(!rapido){const t=volverA&&document.contains(volverA)&&volverA!==document.body?volverA:document.querySelector(`#pt-tks [data-abrir="${n}"]`);t&&t.focus({preventScroll:true});}
+    volverA=null;frame();sync();}
+  panel.addEventListener('click',e=>{const b=e.target.closest('[data-pt],[data-puja]');if(!b||!foco)return;const k=b.dataset.pt;
+    if(b.dataset.puja)return bid(foco,+b.dataset.puja);
+    if(k==='cerrar')cerrar();else if(k==='frente')voltear('front');else if(k==='reverso')voltear('back');
+    else if(k==='zoom+')api&&api.zoomBy(1.25);else if(k==='zoom-')api&&api.zoomBy(.8);else if(k==='pujar')bid(foco,+$('#pt-bid').value);});
+  panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pt-bid'){e.preventDefault();bid(foco,+e.target.value);}});
+  velo.addEventListener('click',()=>cerrar());
+  /* --- refresco de lo dinámico sin tocar la escena --- */
+  function actualizar(){if(!activa)return;
+    el.lis.forEach(li=>{const l=LOTS.find(x=>x.n===+li.dataset.n),b=li.firstElementChild;b.innerHTML=ptTicket(l);b.setAttribute('aria-label',ptLabel(l));});
+    if(foco){const l=LOTS.find(x=>x.n===foco),d=$('#pt-din'),i=$('#pt-bid');if(d)d.innerHTML=dinamico(l);
+      if(i){const mn=minNext(l);i.min=mn;i.step=incremento(actual(l));if(+i.value<mn)i.value=mn;$('#pt-inp').style.display=l.end>Date.now()?'':'none';}}
+    [['#pt-pronto',ptPronto],['#pt-fijo',ptFijo],['#pt-archivo',ptArchivo]].forEach(([s,f])=>{const e=$(s);if(e)e.innerHTML=f();});
+    if(estado!=='no3d')frame();}
+  function zamuros(n){if(!api)return;api.setLeading(mios());if(n)api.bidOn(n);}
+  // cada segundo: si cerró un lote, se refresca la portada
+  function tic(){if(!activa)return;const ab=LOTS.filter(l=>l.end>Date.now()).length;if(ab!==abiertos){abiertos=ab;actualizar();}}
+  /* --- otros postores simulados (prototipo): una puja válida cada 35 a 70 s mientras se ve la portada --- */
+  function simular(){clearTimeout(simT);simT=0;if(!activa)return;
+    simT=setTimeout(()=>{simT=0;if(!activa)return;
+      const ab=LOTS.filter(l=>l.end>Date.now());if(!ab.length)return;
+      if(!oculto())pujaSimulada(ab[Math.floor(Math.random()*ab.length)].n);
+      simular();},35e3+Math.random()*35e3);}
+  // un postor de ejemplo hace la puja mínima válida en el lote n
+  function pujaSimulada(n){const l=LOTS.find(x=>x.n===n);if(!l||l.end<=Date.now())return false;const prev=l.bids[0];let pp;
+    do{pp=2+Math.floor(Math.random()*39);}while((ME&&pp===ME.p)||(prev&&prev.p===pp));
+    const v=minNext(l);l.bids.unshift({p:pp,v,t:Date.now()});
+    if(l.end-Date.now()<R.antiSnipingMin*60e3){l.end=Date.now()+R.extensionMin*60e3;l.ext=true;}
+    if(prev&&ME&&prev.p===ME.p)toast('TE SUPERARON EN EL LOTE #'+pad(l.n),'POSTOR #'+pad(pp)+' pujó '+usd(v)+' · puja simulada (prototipo)');
+    else toast('POSTOR #'+pad(pp)+' PUJÓ '+usd(v)+' EN EL LOTE #'+pad(l.n),'Puja simulada de ejemplo (prototipo)');
+    trasPuja(l.n);return true;}
+  /* --- controles de la escena --- */
+  function pintarCtrl(){const lz=$('#app [data-pt="luz"]'),sn=$('#app [data-pt="sonido"]');
+    if(lz){lz.textContent='LUZ · '+mood.toUpperCase();lz.setAttribute('aria-pressed',String(mood==='noche'));lz.setAttribute('aria-label','Luz de '+mood+'. Cambiar a '+(mood==='tarde'?'noche':'tarde'));}
+    if(sn){sn.textContent='SONIDO · '+(sonido.on()?'SÍ':'NO');sn.setAttribute('aria-pressed',String(sonido.on()));}}
+  $('#app').addEventListener('click',e=>{if(!activa)return;const b=e.target.closest('[data-abrir],[data-pt]');if(!b)return;
+    if(b.dataset.abrir)return abrir(+b.dataset.abrir);const k=b.dataset.pt;
+    if(k==='subasta')irSubasta();
+    else if(k==='luz'){mood=mood==='tarde'?'noche':'tarde';if(api)api.setMood(mood);pintarCtrl();}
+    else if(k==='sonido'){sonido.poner(!sonido.on());pintarCtrl();}});
+  // con teclado, al llegar a un ticket la cámara baja a las gaveras
+  $('#app').addEventListener('focusin',e=>{if(activa&&!foco&&estado!=='no3d'&&e.target.closest('.pt-tk')&&p<.95)irSubasta(true);});
+  addEventListener('scroll',()=>{if(activa&&!corriendo)frame();},{passive:true});
+  addEventListener('resize',()=>{if(!activa)return;medidas();frame();});
+  document.addEventListener('visibilitychange',()=>{sync();sonido.tab(oculto());});
+  // La llama render() después de pintar cada vista.
+  function vista(on,h){const antes=activa;activa=on;body.classList.toggle('v-portada',on);
+    if(!on){if(antes){cerrar(true);sonido.poner(false);clearTimeout(simT);simT=0;canvas.style.transform='';visible=false;}sync();return;}
+    bind();medidas();
+    if(estado==='nuevo'){if(puede3D())cargar();else planB();}
+    pintarCtrl();abiertos=-1;tic();simular();
+    requestAnimationFrame(()=>{if(!activa)return;medidas();if(h==='lotes')irSubasta(true);frame();if(api){api.resize();api.setLeading(mios());}sync();});}
+  return{vista,actualizar,zamuros,tic,cerrar:()=>cerrar(),activa:()=>activa,
+    // solo para pruebas automáticas (herramientas/ y scripts de prueba)
+    _prueba:{api:()=>api,estado:()=>estado,foco:()=>foco,lado:()=>lado,p:()=>p,corriendo:()=>corriendo,mood:()=>mood,pujaSimulada}};
 })();
 
 /* ================= Router (hash simple) ================= */
 let SIDE='obra',VQ='';
-window.setSide=s=>{SIDE=s;render();}; window.setVQ=q=>{VQ=q;render();}; // los onclick del HTML no ven variables del bloque
+window.setSide=s=>{SIDE=s;render();}; window.setVQ=q=>{VQ=q;if(location.hash!=='#verificar')location.hash='verificar';else render();}; // los onclick del HTML no ven variables del bloque
 function render(){const h=location.hash.slice(1)||'inicio';const [p,id]=h.split('-');
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
- let v; if(h==='lotes'){v=vInicio();} else if(p==='lote')v=vLote(id,SIDE); else if(h==='artistas')v=vArtistas(); else if(h==='como-funciona')v=vComo();
+ let v; if(p==='lote')v=vLote(id,SIDE); else if(h==='artistas')v=vCasa(); else if(h==='como-funciona')v=vComo();
  else if(h==='la-guaira')v=vGuaira(); else if(h==='encargos')v=vEncargos(); else if(h==='verificar')v=vVerificar(VQ); else if(h==='artistas-postular')v=vPostular(); else if(h==='panel')v=vPanel(); else v=vInicio();
  $('#app').innerHTML=v; if(h==='artistas-postular'){$('#calcf').addEventListener('input',calc);calc();}
  if(h==='encargos'){const f=$('#encf');f.addEventListener('input',estEnc);estEnc();f.onsubmit=sendEnc;}
- casa.vista(!!$('#app .pb-casa'),h);}
+ // a lo sumo un motor 3D a la vez: primero se pausa el que sale, luego se activa el que entra
+ const esCasa=!!$('#app .pb-casa'),esPortada=!!$('#app .pt-stage');
+ if(!esCasa)casa.vista(false); if(!esPortada)portada.vista(false,h);
+ if(esCasa)casa.vista(true); if(esPortada)portada.vista(true,h);}
 window.render=render;
+window.dudasWA=()=>toast('WHATSAPP: NÚMERO POR CONFIRMAR','Muy pronto podrás escribirnos aquí. Mientras tanto, revisa Cómo funciona.');
+// La foto de portada se desvanece al bajar; debajo aparece la platabanda 3D (o el fondo del plan B).
+{const f=document.getElementById('pt-foto');const op=()=>{const o=Math.max(0,Math.min(1,1-scrollY/(innerHeight*.45)));
+  f.style.opacity=o;document.body.classList.toggle('pt-foto-fuera',o<=0);};
+ addEventListener('scroll',op,{passive:true});addEventListener('resize',op);addEventListener('hashchange',()=>requestAnimationFrame(op));op();}
+window.__prueba={portada,casa};
 window.addEventListener('hashchange',()=>{SIDE='obra';render();if(location.hash!=='#lotes')scrollTo(0,0);});
 setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(el=>{const l=LOTS.find(x=>x.n===+el.dataset.cd);el.textContent=fmt(l.end-Date.now());});
- const t=left(Math.min(...LOTS.map(l=>l.end))-Date.now());$('#gclock').textContent=t?(t.d?pad(t.d)+'D ':'')+pad(t.h)+':'+pad(t.m)+':'+pad(t.s):'DROP CERRADO';
+ const t=left(proxCierre()-Date.now());portada.tic();$('#gclock').textContent=t?(t.d?pad(t.d)+'D ':'')+pad(t.h)+':'+pad(t.m)+':'+pad(t.s):'DROP CERRADO';
  if($('#hd')&&t){$('#hd').textContent=pad(t.d);$('#hh').textContent=pad(t.h);$('#hm').textContent=pad(t.m);$('#hs').textContent=pad(t.s);}},1000);
 render();
 }

@@ -1,6 +1,9 @@
-// Genera el fondo fijo del plan B (sin WebGL o equipos de gama baja): una foto de la escena 3D real
-// en la azotea, en versión escritorio y celular. Uso: node herramientas/fondo3d.mjs  (Node 22+ y Chrome o Edge)
-// Salida: mvp/3d/fondo-escritorio.jpg y mvp/3d/fondo-movil.jpg
+// Genera los fondos fijos del plan B (sin WebGL o equipos de gama baja): fotos de las escenas 3D reales,
+// en versión escritorio y celular. Uso: node herramientas/fondo3d.mjs  (Node 22+ y Chrome o Edge)
+// Salida:
+//   mvp/3d/fondo-escritorio.jpg y mvp/3d/fondo-movil.jpg   → la casa de los artistas (#artistas)
+//   mvp/3d/portada-escritorio.jpg y mvp/3d/portada-movil.jpg → la platabanda del inicio (#inicio), toma amplia (p = 0)
+// Tarda varios minutos: Chrome sin pantalla dibuja el 3D por software (swiftshader).
 import { readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { join, dirname, resolve, extname, normalize } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -30,9 +33,20 @@ const perfil = join(mkdtempSync(join(tmpdir(), 'fondo3d-')), 'perfil');
 const chrome = spawn(nav, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars',
   '--remote-debugging-port=0', `--user-data-dir=${perfil}`, 'about:blank'], { stdio: 'ignore' });
 
+// listo: expresión que es verdadera cuando la escena terminó de cargar; preparar: deja la escena quieta para la foto
+const CASA = { hash: '#artistas', canvas: 'pb-canvas', listo: "document.body&&document.body.classList.contains('con3d')", preparar: 'new Promise(r=>setTimeout(r,2500))' };
+const PORTADA = {
+  hash: '#inicio', canvas: 'pt-canvas',
+  listo: "document.body&&document.body.classList.contains('pt-con3d')&&window.__prueba&&!!__prueba.portada._prueba.api()",
+  // toma amplia (p = 0), a resolución completa aunque el regulador de calidad la haya bajado, y unos segundos de simulación
+  preparar: `(async()=>{scrollTo(0,0);await new Promise(r=>setTimeout(r,800));const a=__prueba.portada._prueba.api();a.pause();a.setProgress(0);
+    a.resize();const R=a._interno.renderer;R.setPixelRatio(1);R.setSize(innerWidth,innerHeight,false);a._step(3);await new Promise(r=>setTimeout(r,1500));})()`,
+};
 const TOMAS = [
-  { archivo: 'fondo-escritorio.jpg', width: 1600, height: 900, mobile: false },
-  { archivo: 'fondo-movil.jpg', width: 720, height: 1280, mobile: true },
+  { archivo: 'fondo-escritorio.jpg', width: 1600, height: 900, mobile: false, ...CASA },
+  { archivo: 'fondo-movil.jpg', width: 720, height: 1280, mobile: true, ...CASA },
+  { archivo: 'portada-escritorio.jpg', width: 1600, height: 900, mobile: false, ...PORTADA },
+  { archivo: 'portada-movil.jpg', width: 720, height: 1280, mobile: true, ...PORTADA },
 ];
 try {
   const archivoPuerto = join(perfil, 'DevToolsActivePort');
@@ -48,12 +62,13 @@ try {
     const cdp = (method, params = {}) => new Promise(ok => { const i = ++id; pend.set(i, ok); ws.send(JSON.stringify({ id: i, method, params })); });
     const evalua = async expr => (await cdp('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
     await cdp('Emulation.setDeviceMetricsOverride', { width: t.width, height: t.height, deviceScaleFactor: 1, mobile: t.mobile });
-    await cdp('Page.navigate', { url: base });
+    await cdp('Page.navigate', { url: base + t.hash });
     let ok = false;
-    for (let i = 0; i < 600 && !ok; i++) { await sleep(200); ok = await evalua("document.body&&document.body.classList.contains('con3d')"); }
+    for (let i = 0; i < 3000 && !ok; i++) { await sleep(200); ok = await evalua(t.listo); }
     if (!ok) throw new Error('El 3D no cargó en el navegador sin pantalla (' + t.archivo + ')');
     // Solo la escena: se oculta todo el HTML encima del canvas
-    await evalua(`(()=>{const s=document.createElement('style');s.textContent='body>*:not(#pb-canvas){visibility:hidden!important}';document.head.appendChild(s);return new Promise(r=>setTimeout(r,2500));})()`);
+    await evalua(`(()=>{const s=document.createElement('style');s.textContent='body>*:not(#${t.canvas}){visibility:hidden!important}#${t.canvas}{opacity:1!important;transition:none!important;transform:none!important}html{scrollbar-gutter:auto!important}';document.head.appendChild(s);})()`);
+    await evalua(t.preparar);
     const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: t.width, height: t.height, scale: 1 } });
     const buf = Buffer.from(r.result.data, 'base64');
     writeFileSync(join(MVP, '3d', t.archivo), buf);

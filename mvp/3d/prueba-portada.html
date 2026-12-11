@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba · portada 3D</title>
+<link rel="icon" href="data:,">
+<script type="importmap">{ "imports": { "three": "./three.module.min.js" } }</script>
+<style>
+html,body{margin:0;background:#0B0B0B;color:#EAE5DC;font:14px "Space Grotesk",system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#ui{position:fixed;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 16px);z-index:2}
+#ui button{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid rgba(234,229,220,.3);background:rgba(11,11,11,.8);color:#EAE5DC;font:600 12px "JetBrains Mono",monospace}
+#ui button:focus-visible{outline:3px solid #6EE7F5;outline-offset:2px}
+#estado{position:fixed;right:8px;top:8px;font:12px "JetBrains Mono",monospace;background:rgba(11,11,11,.7);padding:6px 8px;border-radius:6px;z-index:2}
+body.limpio #ui,body.limpio #estado{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="ui">
+  <button data-a="p0">p = 0</button><button data-a="p1">p = 1</button>
+  <button data-a="f2">Enfocar lote 2</button><button data-a="flip">Voltear</button><button data-a="rel">Soltar</button>
+  <button data-a="lead13">Ganando 1 y 3</button><button data-a="lead3">Ganando solo 3</button><button data-a="bid2">Puja en lote 2</button>
+  <button data-a="tarde">Tarde</button><button data-a="noche">Noche</button><button data-a="son">Sonido</button>
+</div>
+<div id="estado">cargando…</div>
+<script type="module">
+import { createPortada } from './portada3d.js';
+// Obras de relleno: frente con firma del artista, reverso con bastidor, grapas y etiqueta del certificado
+function frente(i) {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+  const pal = [['#1d3557', '#e63946', '#f1faee', '#a8dadc'], ['#2b2d42', '#ef8354', '#bfc0c0', '#ffffff'], ['#264653', '#e9c46a', '#f4a261', '#2a9d8f'], ['#3d0c02', '#c1440e', '#f2cc8f', '#81b29a'], ['#0b132b', '#5bc0be', '#fca311', '#e5e5e5'], ['#582f0e', '#a68a64', '#ffd60a', '#333533']][i % 6];
+  x.fillStyle = pal[0]; x.fillRect(0, 0, 1024, 1024);
+  let s = i * 99 + 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 40; k++) { x.fillStyle = pal[1 + (k % 3)]; x.globalAlpha = .55 + r() * .45; x.beginPath(); if (k % 3) x.arc(r() * 1024, r() * 1024, 20 + r() * 180, 0, 7); else x.rect(r() * 1024, r() * 1024, 60 + r() * 400, 20 + r() * 120); x.fill(); }
+  x.globalAlpha = 1; x.strokeStyle = pal[3]; x.lineWidth = 14; for (let k = 0; k < 6; k++) { x.beginPath(); x.moveTo(r() * 1024, r() * 1024); x.bezierCurveTo(r() * 1024, r() * 1024, r() * 1024, r() * 1024, r() * 1024, r() * 1024); x.stroke(); }
+  x.fillStyle = '#f4efe6'; x.font = 'italic 700 54px Georgia,serif'; x.textAlign = 'right'; x.fillText(['Sans', 'Cuarzo', 'Mora', 'Lía', 'Tito', 'Rey'][i] + ' 25', 980, 980);
+  return c;
+}
+function reverso(i) {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+  x.fillStyle = '#d9cfbd'; x.fillRect(0, 0, 1024, 1024);
+  for (let k = 0; k < 4000; k++) { x.fillStyle = `rgba(120,100,70,${Math.random() * .08})`; x.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2); }
+  x.fillStyle = '#b98d5a'; for (const [a, b, w, h] of [[0, 0, 1024, 90], [0, 934, 1024, 90], [0, 0, 90, 1024], [934, 0, 90, 1024], [467, 0, 90, 1024]]) x.fillRect(a, b, w, h);
+  x.strokeStyle = 'rgba(80,50,20,.4)'; x.lineWidth = 2; for (let k = 0; k < 60; k++) { x.beginPath(); const y = Math.random() * 1024; x.moveTo(0, y); x.lineTo(1024, y + Math.random() * 6); x.stroke(); }
+  x.fillStyle = '#8d8d8d'; for (let k = 40; k < 1000; k += 70) for (const [a, b] of [[k, 30], [k, 984], [30, k], [984, k]]) x.fillRect(a - 12, b - 3, 24, 6);
+  x.save(); x.translate(600, 640); x.rotate(-.04); x.fillStyle = '#f6f2e8'; x.fillRect(0, 0, 330, 220); x.fillStyle = '#c0261f'; x.font = '700 30px monospace'; x.fillText('CERTIFICADO', 20, 48); x.font = '700 34px monospace'; x.fillText('PLT-01-L0' + (i + 1), 20, 100); x.font = '22px monospace'; x.fillText('Obra original', 20, 150); x.fillText('Firma: ____', 20, 190); x.restore();
+  return c;
+}
+const lots = [1, 2, 3, 4, 5, 6].map(n => ({ n, front: frente(n - 1), back: reverso(n - 1), color: '#FF5500' }));
+const estado = document.getElementById('estado');
+let pt, lado = 'front';
+const ancho = () => innerWidth / innerHeight >= 1.1;
+try {
+  pt = await createPortada(document.getElementById('c'), {
+    lots,
+    onSelect: n => { lado = 'front'; pt.focus(n, { shiftX: ancho() ? -.17 : 0 }); estado.textContent = 'enfocada ' + n; },
+    onArtClick: n => { lado = lado === 'front' ? 'back' : 'front'; pt.flip(lado); estado.textContent = 'volteo ' + lado; },
+    onBackground: () => { pt.release(); estado.textContent = 'soltada'; },
+  });
+  window.__pt = pt; estado.textContent = 'lista'; document.body.dataset.listo = '1';
+} catch (e) { estado.textContent = 'error: ' + e.message; console.error(e); window.__ptError = String(e && e.stack || e); }
+let son = false;
+document.getElementById('ui').addEventListener('click', e => {
+  const a = e.target.closest('button')?.dataset.a; if (!a || !pt) return;
+  ({
+    p0: () => pt.setProgress(0), p1: () => pt.setProgress(1),
+    f2: () => { lado = 'front'; pt.focus(2, { shiftX: ancho() ? -.17 : 0 }); }, flip: () => { lado = lado === 'front' ? 'back' : 'front'; pt.flip(lado); }, rel: () => pt.release(),
+    lead13: () => pt.setLeading([1, 3]), lead3: () => pt.setLeading([3]), bid2: () => pt.bidOn(2),
+    tarde: () => pt.setMood('tarde'), noche: () => pt.setMood('noche'), son: () => pt.setSound(son = !son),
+  })[a]?.();
+});
+</script>
+</body>
+</html>
