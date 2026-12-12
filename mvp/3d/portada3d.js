@@ -8,6 +8,26 @@
  *   pt.setProgress(0..1) · pt.anchor(n) · pt.focus(n,{shiftX,shiftY}) · pt.flip('front'|'back') · pt.release()
  *   pt.zoomBy(f) · pt.setLeading([n..]) · pt.bidOn(n) · pt.setMood('tarde'|'noche') · pt.setSound(bool)
  *   pt.pause() · pt.resume() · pt.resize() · pt.dispose()
+ *
+ * El rancho por dentro (descenso): debajo de la platabanda hay cuatro pisos vistos en corte, como casa de muñecas
+ * (pared de fondo, dos laterales, piso y techo; sin pared frontal). El corte pasa por z = 1,2.
+ *   d = 0 azotea (la toma final de la portada, idéntica a antes) · 1 Piso 3 · 2 Piso 2 · 3 Piso 1 · 4 Planta baja
+ *   Entre dos enteros la cámara se acerca al corte, cruza la losa nervada (pasa por el cuadro como una franja en corte y la luz baja un instante:
+ *   concreto, anime y cabillas en corte) y se aleja hasta encuadrar el cuarto de abajo. setProgress(0..1) sigue
+ *   mandando en la azotea; setDescenso manda debajo (llama setProgress(1) antes de bajar).
+ *   pt.setDescenso(d)                      d continuo en [0, 4]; se suaviza solo (directo con prefers-reduced-motion)
+ *   pt.setPisoContenido(piso, items)       piso: 1..4 o 'p3'|'p2'|'p1'|'pb'; items: [{ img, w?, h?, id?, marco? }]
+ *       img: canvas, <img> (aunque no haya cargado) o URL; h en metros (por defecto 0,7; hojas 0,594); w sale de la
+ *       proporción de la imagen. P3 cuelga una obra por artista; P2 alterna colgadas y recostadas en un tablón;
+ *       P1 pega hojas con tirro (si no le pasas nada pone 4 pictogramas propios); PB pega afiches en la pared.
+ *       También: createPortada(canvas, { …, pisos: { p3: [...], p2: [...], p1: [...], pb: [...] } }).
+ *   opts.onPisoSelect(piso, id, i)         clic/toque en una obra colgada de un piso (piso 1..4); las hojas de P1 y
+ *                                          los afiches de PB son decorado y no responden
+ *   pt.anchorPiso(piso, i) → { x, y, visible }   borde inferior de la obra i en fracción de pantalla (para tickets HTML)
+ *   pt.setEncuadre({ x, y })               corre el cuarto en pantalla (fracción del ancho/alto; + = derecha/arriba)
+ *                                          para dejar sitio al texto HTML. Por defecto 0,0 en escritorio y y = 0,2 en
+ *                                          celular vertical. null vuelve al valor por defecto.
+ *   pt.pisosListos                         promesa: los pisos se arman en segundo plano después de la azotea
  */
 import * as THREE from 'three';
 
@@ -16,6 +36,8 @@ const TAU = Math.PI * 2, DEG = Math.PI / 180;
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let R = mulberry32(1);
 const semilla = s => { R = mulberry32(s); };
+// corre fn con su propio azar sin tocar la secuencia global (los zamuros y la ropa siguen igual que sin los pisos)
+const aislado = fn => { const prev = R; try { return fn(); } finally { R = prev; } };
 const rr = (a, b) => a + (b - a) * R();
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -443,6 +465,169 @@ function texLata() {
   return c;
 }
 
+/* ================================================ texturas del rancho por dentro */
+// Techo visto desde abajo: nervios de concreto cada 50 cm y bloques de techo de arcilla sin frisar. 512 px = 1 m
+function texTecho() {
+  const W = 512, n = campo(128, 128, 6, 4, 1201), nB = campo(256, 256, 48, 2, 1202), nC = campo(64, 64, 3, 3, 1203);
+  const A = new Uint8ClampedArray(W * W * 4), Hh = new Float32Array(W * W);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const u = i / W, v = j / W, k = (j * W + i) * 4, X = i % 256, nn = mues(n, u, v), f = mues(nB, u, v), gr = R();
+    let r, g, b, h;
+    if (X < 52) { const t = 116 + (nn - .5) * 40 + (f - .5) * 26 + (gr - .5) * 18 - Math.pow(Math.abs(Math.sin((v * 7 + nn * .3) * Math.PI)), 40) * 16; r = t + 2; g = t; b = t - 5; h = .64 + (f - .5) * .1; }
+    else {
+      const fila = Math.floor(j / 128), jy = j % 128, jx = X - 52, bh = h2(fila, Math.floor(i / 256), 31);
+      if (jy < 3 || jy > 125 || jx < 3 || jx > 201) { const t = 128 + (f - .5) * 30; r = t + 3; g = t; b = t - 6; h = .45; }
+      else { const tt = .8 + bh * .3 + (nn - .5) * .25, gro = Math.pow(.5 + .5 * Math.cos(jx / 204 * TAU * 3), 18), s = 1 - .1 * gro; r = 148 * tt * s; g = 80 * tt * s; b = 58 * tt * s; h = .55 - .03 * gro + (f - .5) * .06; }
+      r += (gr - .5) * 16; g += (gr - .5) * 10; b += (gr - .5) * 8;
+    }
+    const hum = mues(nC, u, v); if (hum > .6) { const a = Math.min(.5, (hum - .6) * 3); r *= 1 - a; g *= 1 - a * .9; b *= 1 - a * .8; }
+    A[k] = r; A[k + 1] = g; A[k + 2] = b; A[k + 3] = 255; Hh[j * W + i] = h;
+  }
+  return { map: imgCanvas(W, W, A), normal: normalDe(Hh, W, W, 1.1) };
+}
+// Pisos: cemento pulido, granito de los de antes o cerámica barata de 25 cm. 512 px = 1 m
+function texPiso(tipo) {
+  const W = 512, n = campo(128, 128, 5, 4, 1301), nB = campo(256, 256, 40, 2, 1302);
+  const A = new Uint8ClampedArray(W * W * 4), Ro = new Uint8ClampedArray(W * W * 4);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const u = i / W, v = j / W, k = (j * W + i) * 4, nn = mues(n, u, v), f = mues(nB, u, v), gr = R();
+    let r, g, b, ro;
+    if (tipo === 'cemento') { const t = 116 + (nn - .5) * 50 + (f - .5) * 16 + (gr - .5) * 10; r = t - 3; g = t + 2; b = t - 2; ro = .38 + (1 - nn) * .32 + (gr - .5) * .05; }
+    else if (tipo === 'granito') {
+      const L = W / 3, tx = i % L, ty = j % L, t = 170 + (nn - .5) * 22 + (gr - .5) * 14; r = t; g = t - 5; b = t - 12; ro = .3 + nn * .2;
+      const c = h2(i >> 1, j >> 1, 77); if (c > .8) { const q = h2(i >> 1, j >> 1, 78); if (q < .45) { r = g = b = 50 + q * 70; } else if (q < .7) { r = 236; g = 232; b = 224; } else if (q < .86) { r = 150; g = 78; b = 58; } else { r = 104; g = 110; b = 98; } }
+      if (tx < 2 || ty < 2) { r = g = b = 112; ro = .8; }
+    } else {
+      const L = 128, tx = i % L, ty = j % L, hb = h2(Math.floor(i / L), Math.floor(j / L), 91), t = .9 + hb * .14 + (f - .5) * .12;
+      r = 198 * t; g = 174 * t; b = 140 * t;
+      ro = .32 + (nn > .58 ? (nn - .58) * 1.6 : 0);
+      if (tx < 3 || ty < 3) { const t2 = 92 + nn * 40; r = t2; g = t2 - 4; b = t2 - 10; ro = .95; }
+    }
+    const m = Math.pow(nn, 3) * .28; r *= 1 - m; g *= 1 - m; b *= 1 - m;
+    A[k] = r; A[k + 1] = g; A[k + 2] = b; A[k + 3] = 255; const rv = clamp(ro, 0, 1) * 255; Ro[k] = Ro[k + 1] = Ro[k + 2] = rv; Ro[k + 3] = 255;
+  }
+  const ca = imgCanvas(W, W, A), cr = imgCanvas(W, W, Ro), xa = ca.getContext('2d'), xr = cr.getContext('2d');
+  if (tipo !== 'granito') for (let q = 0; q < 4; q++) {
+    let x = rr(0, W), y = rr(0, W), a = rr(0, TAU); const pts = [[x, y]]; for (let d = 0; d < rr(80, 260); d += 4) { a += rr(-.4, .4); x += Math.cos(a) * 4; y += Math.sin(a) * 4; pts.push([x, y]); }
+    for (const [c, col] of [[xa, 'rgba(30,28,25,.45)'], [xr, 'rgba(255,255,255,.9)']]) { c.strokeStyle = col; c.lineWidth = 1.2; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
+  }
+  for (let q = 0; q < 6; q++) { const x = rr(0, W), y = rr(0, W), rad = rr(20, 70), g = xa.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, 'rgba(40,34,26,.22)'); g.addColorStop(1, 'rgba(40,34,26,0)'); xa.fillStyle = g; xa.fillRect(0, 0, W, W); }
+  return { map: ca, rough: cr };
+}
+// Pared del fondo frisada y pintada a medias con pintura de caucho desteñida. 1024×512 = la pared entera
+function texFriso(pint, sd) {
+  const W = 1024, H = 512, n = campo(128, 64, 8, 4, sd), nB = campo(256, 128, 48, 2, sd + 1), nC = campo(64, 32, 4, 3, sd + 2), nD = campo(128, 64, 14, 3, sd + 3);
+  const A = new Uint8ClampedArray(W * H * 4);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const u = i / W, vv = 1 - j / H, k = (j * W + i) * 4, nn = mues(n, u, j / H), f = mues(nB, u, j / H), gr = R();
+    const t = 168 + (nn - .5) * 30 + (f - .5) * 22 + (gr - .5) * 16; let r = t + 3, g = t + 1, b = t - 5;
+    const tope = .8 + (mues(nC, u, .3) - .5) * .16 - .34 * sstep(.6, .97, u), pel = mues(nD, u, j / H);
+    if (vv < tope && pel < .73) {
+      const k2 = .84 + nn * .26 + (f - .5) * .08, des = .16 + (1 - vv) * .06 + (u > .5 ? .05 : 0);
+      r = lerp(pint[0] * k2, 226, des); g = lerp(pint[1] * k2, 224, des); b = lerp(pint[2] * k2, 214, des);
+      if (vv > tope - .012) { r *= .93; g *= .93; b *= .93; }
+    } else if (vv < tope && pel < .745) { r *= .9; g *= .9; b *= .9; }
+    const z = sstep(.14, 0, vv); r *= 1 - .28 * z * (.5 + nn); g *= 1 - .3 * z * (.5 + nn); b *= 1 - .32 * z * (.5 + nn);
+    if (vv < .09 && f > .62) { const a = (f - .62) * 3; r = lerp(r, 214, a); g = lerp(g, 210, a); b = lerp(b, 200, a); }
+    A[k] = r; A[k + 1] = g; A[k + 2] = b; A[k + 3] = 255;
+  }
+  const c = imgCanvas(W, H, A), x = c.getContext('2d');
+  for (let q = 0; q < 26; q++) { const xx = rr(0, W), y = rr(.05, .5) * H, l = rr(30, 160), g = x.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, 'rgba(60,50,40,.22)'); g.addColorStop(1, 'rgba(60,50,40,0)'); x.fillStyle = g; x.fillRect(xx, y, rr(1.5, 4), l); }
+  for (let q = 0; q < 3; q++) { const xx = rr(.2, .7) * W, y = rr(.2, .45) * H, w = rr(60, 130), h = rr(70, 150); x.fillStyle = 'rgba(255,250,240,.07)'; x.fillRect(xx, y, w, h); x.fillStyle = 'rgba(30,25,20,.5)'; x.beginPath(); x.arc(xx + w / 2, y - 6, 2.2, 0, TAU); x.fill(); }
+  return c;
+}
+// Losa nervada en corte: loseta de 5 cm, nervios de 10 cm con cabillas cada 50 cm, bloques de anime y friso abajo. 1024×128 = 2 m × 25 cm
+function texCorteLosa() {
+  const W = 1024, H = 128, n = campo(256, 32, 16, 3, 1401), A = new Uint8ClampedArray(W * H * 4);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const u = i / W, v = j / H, k = (j * W + i) * 4, X = i % 256, nn = mues(n, u, v), gr = R();
+    let r, g, b;
+    const concreto = () => { let t = 104 + (nn - .5) * 30 + (gr - .5) * 26; const c = h2(i >> 1, j >> 1, 5); if (c > .8) t += (h2(i >> 1, j >> 1, 6) - .5) * 50; r = t + 3; g = t + 1; b = t - 4; };
+    if (j < 25) concreto();
+    else if (j >= 119) { const t = 150 + (nn - .5) * 18 + (gr - .5) * 10; r = t + 2; g = t; b = t - 5; }
+    else if (X < 52) concreto();
+    else { const borde = Math.min(X - 52, 256 - X, j - 25, 119 - j), t = 196 + (nn - .5) * 24 + (gr - .5) * 26 - (borde < 3 ? 46 : 0) - (h2(i >> 1, j >> 1, 9) > .88 ? 26 : 0); r = t; g = t - 3; b = t - 10; }
+    A[k] = r; A[k + 1] = g; A[k + 2] = b; A[k + 3] = 255;
+  }
+  const c = imgCanvas(W, H, A), x = c.getContext('2d');
+  const cab = (cx, cy, rad) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad + 4); g.addColorStop(0, '#6b4129'); g.addColorStop(rad / (rad + 4) * .8, '#4a2c1b'); g.addColorStop(rad / (rad + 4), '#22140d'); g.addColorStop(1, 'rgba(110,60,30,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, rad + 4, 0, TAU); x.fill(); };
+  for (let q = 0; q < 4; q++) { const cx = q * 256 + 26; cab(cx, 102, 6.5); cab(cx, 36, 5); }
+  for (let q = 0; q < W; q += 77) cab(q + 30, 13, 2.4);
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, 0, W, 2); x.fillRect(0, H - 2, W, 2);
+  return c;
+}
+// Pared de bloque en corte vertical: 15 cm de espesor, hiladas de 20 cm, celdas huecas. 128×512 = 15 cm × 1,2 m
+function texCorteMuro() {
+  const W = 128, H = 512, CH = H / 6, A = new Uint8ClampedArray(W * H * 4), n = campo(32, 128, 4, 3, 1451);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const u = i / W, jy = j % CH, k = (j * W + i) * 4, gr = R(), nn = mues(n, u, j / H); let r, g, b;
+    if (jy < 7) { const t = 132 + (gr - .5) * 30; r = t + 4; g = t; b = t - 7; }
+    else if (((u > .14 && u < .45) || (u > .55 && u < .86)) && jy > 18 && jy < CH - 12) { const t = 52 + (gr - .5) * 12; r = t + 16; g = t + 2; b = t - 4; }
+    else { const t = .8 + nn * .35; r = 150 * t + (gr - .5) * 20; g = 74 * t + (gr - .5) * 12; b = 55 * t + (gr - .5) * 10; }
+    A[k] = r; A[k + 1] = g; A[k + 2] = b; A[k + 3] = 255;
+  }
+  return imgCanvas(W, H, A);
+}
+// Tela estampada de cortina (la puerta de tela)
+function texCortina() {
+  const [c, x] = cvs(256, 512); x.fillStyle = '#7d2a33'; x.fillRect(0, 0, 256, 512);
+  for (let q = 0; q < 60; q++) { const cx = rr(0, 256), cy = rr(0, 512), r = rr(8, 16); x.fillStyle = `rgba(${R() < .5 ? '232,190,90' : '236,226,206'},.7)`; for (let p = 0; p < 5; p++) { x.beginPath(); x.arc(cx + Math.cos(p * 1.256) * r, cy + Math.sin(p * 1.256) * r, r * .55, 0, TAU); x.fill(); } x.fillStyle = '#3d6b3a'; x.beginPath(); x.ellipse(cx + r * 1.5, cy + r, r * .7, r * .3, .6, 0, TAU); x.fill(); }
+  const d = x.getImageData(0, 0, 256, 512), o = d.data; for (let i = 0; i < o.length; i += 4) { const t = ((i / 4) % 256 + Math.floor(i / 4 / 256)) % 3 === 0 ? -8 : 0, gr = (R() - .5) * 12; o[i] += t + gr; o[i + 1] += t + gr; o[i + 2] += t + gr; }
+  x.putImageData(d, 0, 0);
+  const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(30,20,10,.25)'); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
+  return c;
+}
+// Calendario de la bodega: foto arriba y cuadrícula de días abajo (sin texto legible)
+function texCalendario() {
+  const [c, x] = cvs(256, 384); x.fillStyle = '#f1ece1'; x.fillRect(0, 0, 256, 384);
+  const g = x.createLinearGradient(0, 14, 0, 190); g.addColorStop(0, '#5f9bd1'); g.addColorStop(.55, '#cfe1ea'); g.addColorStop(.56, '#2f6f8f'); g.addColorStop(1, '#1f4d63'); x.fillStyle = g; x.fillRect(14, 14, 228, 176);
+  x.fillStyle = '#2f5a2a'; x.beginPath(); x.moveTo(14, 110); x.quadraticCurveTo(80, 50, 150, 98); x.quadraticCurveTo(200, 70, 242, 96); x.lineTo(242, 118); x.lineTo(14, 118); x.fill();
+  x.fillStyle = '#e8d6a8'; x.fillRect(14, 160, 228, 30);
+  x.fillStyle = '#c8342b'; x.fillRect(14, 198, 228, 22);
+  x.strokeStyle = 'rgba(40,40,40,.45)'; x.lineWidth = 1; for (let a = 0; a <= 7; a++) { x.beginPath(); x.moveTo(14 + a * 228 / 7, 226); x.lineTo(14 + a * 228 / 7, 370); x.stroke(); } for (let b = 0; b <= 5; b++) { x.beginPath(); x.moveTo(14, 226 + b * 144 / 5); x.lineTo(242, 226 + b * 144 / 5); x.stroke(); }
+  x.fillStyle = 'rgba(30,30,30,.55)'; for (let a = 0; a < 7; a++) for (let b = 0; b < 5; b++) x.fillRect(18 + a * 228 / 7, 230 + b * 144 / 5, 7, 5);
+  x.strokeStyle = '#c8342b'; x.lineWidth = 3; x.beginPath(); x.arc(14 + 4.5 * 228 / 7, 226 + 2.5 * 144 / 5, 14, 0, TAU); x.stroke();
+  return c;
+}
+// Hojas de "cómo comprar": pictogramas a marcador sobre papel (el texto de cada paso va en HTML)
+function texHoja(i) {
+  const [c, x] = cvs(512, 724), n = campo(64, 96, 4, 3, 1500 + i); x.fillStyle = '#efe9dc'; x.fillRect(0, 0, 512, 724);
+  const d = x.getImageData(0, 0, 512, 724), o = d.data; for (let p = 0; p < 512 * 724; p++) { const nn = mues(n, (p % 512) / 512, Math.floor(p / 512) / 724), g = (nn - .5) * 18 + (R() - .5) * 6; o[p * 4] += g; o[p * 4 + 1] += g; o[p * 4 + 2] += g - 4; } x.putImageData(d, 0, 0);
+  x.strokeStyle = 'rgba(0,0,0,.06)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 362); x.lineTo(512, 366); x.stroke();
+  x.lineCap = x.lineJoin = 'round'; const neg = '#1d1b1a', roj = '#c8342b';
+  x.fillStyle = roj; x.beginPath(); x.arc(92, 96, 46, 0, TAU); x.fill();
+  x.fillStyle = '#efe9dc'; for (let q = 0; q <= i; q++) { x.beginPath(); x.arc(92 + (q - i / 2) * 20, 96, 6.5, 0, TAU); x.fill(); }
+  x.strokeStyle = neg; x.lineWidth = 16; x.save(); x.translate(256, 410);
+  if (i === 0) { x.beginPath(); x.moveTo(-150, 0); x.quadraticCurveTo(0, -130, 150, 0); x.quadraticCurveTo(0, 130, -150, 0); x.stroke(); x.beginPath(); x.arc(0, 0, 52, 0, TAU); x.stroke(); x.fillStyle = neg; x.beginPath(); x.arc(0, 0, 20, 0, TAU); x.fill(); }
+  else if (i === 1) { x.beginPath(); x.arc(-10, -80, 70, 0, TAU); x.stroke(); x.beginPath(); x.moveTo(-10, -10); x.lineTo(-10, 170); x.stroke(); x.strokeStyle = roj; x.beginPath(); x.moveTo(90, -150); x.lineTo(120, -190); x.moveTo(110, -110); x.lineTo(160, -125); x.stroke(); }
+  else if (i === 2) { x.strokeRect(-150, -100, 300, 190); x.fillStyle = neg; x.fillRect(-150, -60, 300, 34); x.strokeStyle = roj; x.lineWidth = 18; x.beginPath(); x.moveTo(30, 40); x.lineTo(70, 75); x.lineTo(140, -10); x.stroke(); }
+  else { x.beginPath(); x.moveTo(-130, -40); x.lineTo(0, -110); x.lineTo(130, -40); x.lineTo(130, 110); x.lineTo(-130, 110); x.closePath(); x.stroke(); x.beginPath(); x.moveTo(-130, -40); x.lineTo(0, 30); x.lineTo(130, -40); x.moveTo(0, 30); x.lineTo(0, 110); x.stroke(); x.fillStyle = roj; x.beginPath(); x.moveTo(0, -12); x.bezierCurveTo(-40, -50, -70, 0, 0, 40); x.bezierCurveTo(70, 0, 40, -50, 0, -12); x.fill(); }
+  x.restore();
+  return c;
+}
+// Santamaría: láminas horizontales corrugadas, pintura gris verdosa gastada, óxido y algún rayón de spray. 512 px = 1 m
+function texSantamaria() {
+  const W = 1024, H = 256, n = campo(128, 32, 8, 4, 1601), A = new Uint8ClampedArray(W * H * 4);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const u = i / W, v = j / H, k = (j * W + i) * 4, nn = mues(n, u, v), gr = R(), s = (j % 31) / 31, perfil = .72 + .38 * Math.sin(s * Math.PI) - (s < .07 ? .3 : 0);
+    const oxi = nn > .6 ? Math.min(1, (nn - .6) * 4) * sstep(.2, 1, v) : 0;
+    A[k] = lerp(112, 120, oxi) * perfil + (gr - .5) * 12; A[k + 1] = lerp(122, 66, oxi) * perfil + (gr - .5) * 10; A[k + 2] = lerp(112, 40, oxi) * perfil + (gr - .5) * 8; A[k + 3] = 255;
+  }
+  const c = imgCanvas(W, H, A), x = c.getContext('2d'); x.lineCap = x.lineJoin = 'round';
+  for (let q = 0; q < 4; q++) { x.strokeStyle = ['rgba(20,20,20,.7)', 'rgba(200,50,40,.65)', 'rgba(240,240,235,.55)', 'rgba(30,90,160,.6)'][q]; x.lineWidth = rr(3, 6); x.beginPath(); let px = rr(80, 900), py = rr(60, 200); x.moveTo(px, py); for (let p = 0; p < 7; p++) { px += rr(-18, 30); py += rr(-26, 26); x.quadraticCurveTo(px + rr(-12, 12), py + rr(-20, 20), px, py); } x.stroke(); }
+  return c;
+}
+// Silla plástica blanca de las de toda la vida (asiento, espaldar ranurado, brazos y patas abiertas)
+function geoSilla() {
+  const P = [];
+  P.push(colocar(new THREE.BoxGeometry(.46, .035, .44), 0, .44, 0));
+  for (let k = -5; k <= 5; k++) { const a = k * .125; P.push(colocar(new THREE.BoxGeometry(.046, .36, .018), Math.sin(a) * .34, .67, -.22 + (1 - Math.cos(a)) * .34, -.16, a, 0)); }
+  for (const [yy, hh] of [[.865, .05], [.5, .035]]) for (let k = -5; k <= 5; k++) { const a = k * .125; P.push(colocar(new THREE.BoxGeometry(.047, hh, .03), Math.sin(a) * .345, yy, -.235 + (yy > .7 ? -.03 : .02) + (1 - Math.cos(a)) * .345, -.16, a, 0)); }
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.push(colocar(new THREE.BoxGeometry(.034, .46, .034), sx * .215, .215, sz * .19, -sz * .1, 0, sx * .1));
+  for (const sx of [-1, 1]) { P.push(colocar(new THREE.BoxGeometry(.05, .03, .36), sx * .24, .63, -.03)); P.push(colocar(new THREE.BoxGeometry(.034, .18, .034), sx * .24, .53, .13)); }
+  return merge(P);
+}
+
 /* ===================================================================== cielo */
 const CIELO_VS = `varying vec3 vDir; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vDir = wp.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * wp; }`;
 const CIELO_FS = `
@@ -744,7 +929,7 @@ const AL_ALT = .14; // altura del centro del cuerpo sobre la percha
 export async function createPortada(canvas, opts = {}) {
   semilla(20261210);
   const lotsIn = (opts.lots || []).slice().sort((a, b) => a.n - b.n);
-  const cb = { sel: opts.onSelect || (() => { }), art: opts.onArtClick || (() => { }), bg: opts.onBackground || (() => { }) };
+  const cb = { sel: opts.onSelect || (() => { }), art: opts.onArtClick || (() => { }), bg: opts.onBackground || (() => { }), piso: opts.onPisoSelect || (() => { }) };
   const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   let reducido = !!(mq && mq.matches);
   const onMQ = e => { reducido = e.matches; }; mq && mq.addEventListener && mq.addEventListener('change', onMQ);
@@ -802,7 +987,7 @@ export async function createPortada(canvas, opts = {}) {
 
   /* ================================================================ la platabanda */
   const X0 = -4.6, X1 = 4.6, Z0 = -3.0, Z1 = 5.4, PH = 1.0, PT = .15;
-  { const g = new THREE.BoxGeometry(X1 - X0, .2, Z1 - Z0); const losa = new THREE.Mesh(g, [M.concreto, M.concreto, M.losa, M.concreto, M.concreto, M.concreto]); losa.position.set(0, -.1, (Z0 + Z1) / 2); losa.receiveShadow = true; scene.add(losa); }
+  const losaTecho = (() => { const g = new THREE.BoxGeometry(X1 - X0, .2, Z1 - Z0); const losa = new THREE.Mesh(g, [M.concreto, M.concreto, M.losa, M.concreto, M.concreto, M.concreto]); losa.position.set(0, -.1, (Z0 + Z1) / 2); losa.receiveShadow = true; scene.add(losa); return losa; })();
   // muros (parapetos) de bloque y columnas con cabillas
   const tMugre = (() => { const [c, x] = cvs(512, 256); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 256); for (let q = 0; q < 70; q++) { const xx = rr(0, 512), w = rr(3, 18), l = rr(30, 220), g = x.createLinearGradient(0, 0, 0, l); g.addColorStop(0, `rgba(255,255,255,${rr(.25, .6)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(xx, 0, w, l); }
     const g2 = x.createLinearGradient(0, 256, 0, 190); g2.addColorStop(0, 'rgba(255,255,255,.55)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g2; x.fillRect(0, 150, 512, 106); return texDe(c, { srgb: false, rep: [1, 1] }); })();
@@ -1032,6 +1217,9 @@ export async function createPortada(canvas, opts = {}) {
   const foco = new THREE.SpotLight('#ffb35e', 0, 9, 1.15, .9, 1.6); foco.position.copy(bombillos[0]).y -= .04; foco.target.position.set(-.2, .4, -2.5); foco.castShadow = true; foco.shadow.autoUpdate = false; foco.shadow.mapSize.set(1024, 1024); foco.shadow.bias = -.0006; scene.add(foco, foco.target);
   const foco2 = new THREE.PointLight('#ffb35e', 0, 7, 1.6); foco2.position.copy(bombillos[1]).y -= .04; scene.add(foco2);
   const luzObra = new THREE.PointLight('#fff6ea', 0, 2.2, 2); camera.add(luzObra); luzObra.position.set(.25, .35, .1);
+  // bombillo del cuarto donde está la cámara al bajar por el rancho (una sola luz que se muda de piso; apagada en la azotea)
+  const bombillo = new THREE.PointLight('#ffb766', 0, 9, 1.7); bombillo.position.set(0, -60, 0); scene.add(bombillo);
+  let hemiBase = .35, expoBase = 1, bombBase = 0, mezclarPisos = null;
   // entorno PBR generado del propio cielo
   const pmrem = new THREE.PMREMGenerator(renderer);
   const ponerCielo = (A, t = 1) => {
@@ -1049,13 +1237,14 @@ export async function createPortada(canvas, opts = {}) {
     cieloU.uNoche.value = k; cieloU.uNubes.value = lerp(A.nubes, B.nubes, k); cieloU.uDisco.value = lerp(A.disco, B.disco, k);
     sol.color.set(A.luz[0]).lerp(new THREE.Color(B.luz[0]), k); sol.intensity = lerp(A.luz[1], B.luz[1], k);
     sol.position.copy(cieloU.uSun.value).multiplyScalar(22).add(sol.target.position);
-    hemi.color.set(A.hemi[0]).lerp(new THREE.Color(B.hemi[0]), k); hemi.groundColor.set(A.hemi[1]).lerp(new THREE.Color(B.hemi[1]), k); hemi.intensity = lerp(A.hemi[2], B.hemi[2], k);
-    renderer.toneMappingExposure = lerp(A.expo, B.expo, k);
+    hemi.color.set(A.hemi[0]).lerp(new THREE.Color(B.hemi[0]), k); hemi.groundColor.set(A.hemi[1]).lerp(new THREE.Color(B.hemi[1]), k); hemi.intensity = hemiBase = lerp(A.hemi[2], B.hemi[2], k);
+    renderer.toneMappingExposure = expoBase = lerp(A.expo, B.expo, k);
     niebla.color.set(A.niebla).lerp(new THREE.Color(B.niebla), k);
     avU.uHaze.value.copy(colorDe(A.aviH).lerp(colorDe(B.aviH), k)); avU.uK.value = lerp(.46, .78, k);
     const bb = sstep(.3, 1, k); foco.intensity = 4.2 * bb; foco2.intensity = 2.4 * bb; mVidrioB.emissiveIntensity = 7 * bb; foco.shadow.autoUpdate = bb > .05; if (bb > .05) foco.shadow.needsUpdate = true;
     vent.visible = faroles.visible = k > .35; mVent.color.set('#ffb868').multiplyScalar(2.4 * sstep(.35, 1, k));
     scene.environment = k < .5 ? envT.texture : envN.texture;
+    bombBase = lerp(1.1, 4.2, sstep(.2, 1, k)); if (mezclarPisos) mezclarPisos(k);
   };
   let animo = 0, animoObj = 0, animoHecho = 0; mezclar(0);
 
@@ -1182,15 +1371,321 @@ export async function createPortada(canvas, opts = {}) {
   semilla(3131);
   const planeadores = [[-90, 60, -170, 32], [-60, 75, -190, 26], [40, 52, -140, 22], [110, 95, -260, 38], [20, 30, -70, 16]].map(([x, y, z, r], i) => { const zz = nuevoZamuro(); zz.estado = 'planeo'; zz.root.visible = true; zz.planeo = { c: V3(x, y, z), r, a: rr(0, TAU), w: (i % 2 ? 1 : -1) * 10 / r }; return zz; });
 
+  /* ======================================================= el rancho por dentro */
+  // Debajo de la platabanda: Piso 3, Piso 2, Piso 1 y Planta baja, cada uno visto en corte (casa de muñecas):
+  // pared de fondo, dos laterales, piso y techo; sin pared frontal. El corte pasa por z = RZF.
+  const RX = 3.1, RW = .15, RZF = 1.2, RZB = -2.85, RH = 2.35, RT = .25, NP = 4, RD = RZF - RZB;
+  const yPiso = k => -.2 - RH - (k - 1) * (RH + RT);               // k: 1 = Piso 3 … 4 = Planta baja (nivel del piso terminado)
+  const TIRA = [[RX - .85, RX], [RX - 1.75, RX - .9]];               // franjas de escalera junto a la pared derecha
+  const HUECO = { 1: [0, RZB, RZB + 2.2], 2: [1, RZB, RZB + 2.2], 3: [0, RZB, RZB + 2.2] }; // hueco en el piso de k: [franja, z0, z1]
+  const ESCALERA = { 2: 0, 3: 1, 4: 0 };                             // piso k → franja de su escalera (sube hacia el fondo)
+  const PISO_DE = { p3: 1, p2: 2, p1: 3, pb: 4 };
+  const numPiso = p => typeof p === 'number' ? p : PISO_DE[String(p).toLowerCase()] || 0;
+  const CFG = {
+    1: { piso: 'cemento', techo: 'B', friso: [104, 172, 158], arte: { x: [-1.8, 2.95], yc: 1.42, modo: 'colgar' } },
+    2: { piso: 'granito', techo: 'T', friso: [96, 136, 178], arte: { x: [-1.8, 1.2], yc: 1.72, modo: 'mixto' } },
+    3: { piso: 'ceramica', techo: 'B', friso: [212, 148, 118], arte: { x: [-1.75, 1.15], yc: 1.5, modo: 'hojas' } },
+    4: { piso: 'cemento', techo: 'T', friso: null, arte: { x: [-1.5, .1], yc: 1.64, modo: 'afiche', z: RZB - RW * .4 + .004 } }, // pegado en la santamaría
+  };
+  // caja con UV en metros del mundo (bloque, concreto y pisos empatan entre piezas); uvT = [u0, su, v0, sv] reescala
+  const cajaM = (x0, x1, y0, y1, z0, z1, uvT) => {
+    const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const p = g.attributes.position, nr = g.attributes.normal, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const nx = nr.getX(i), ny = nr.getY(i), nz = nr.getZ(i), x = p.getX(i), y = p.getY(i), z = p.getZ(i); let u, v;
+      if (Math.abs(nx) > .5) { u = -z * Math.sign(nx); v = y; } else if (Math.abs(ny) > .5) { u = x; v = -z * Math.sign(ny); } else { u = x * Math.sign(nz); v = y; }
+      if (uvT) { u = (u - uvT[0]) / uvT[1]; v = (v - uvT[2]) / uvT[3]; }
+      uv.setXY(i, u, v);
+    }
+    return g;
+  };
+  const conHueco = (x0, x1, z0, z1, h, fn) => {
+    if (!h) return fn(x0, x1, z0, z1);
+    const [ta, hz0, hz1] = h, [hx0, hx1] = TIRA[ta];
+    fn(x0, hx0, z0, z1); if (hx1 < x1 - 1e-4) fn(hx1, x1, z0, z1);
+    if (hz0 > z0 + 1e-4) fn(hx0, hx1, z0, hz0); if (hz1 < z1 - 1e-4) fn(hx0, hx1, hz1, z1);
+  };
+  const muroH = (a0, a1, y0, y1, h, fn) => { // muro con un vano h = [a0, a1, y0, y1]
+    if (!h) return fn(a0, a1, y0, y1);
+    fn(a0, h[0], y0, y1); fn(h[1], a1, y0, y1); if (h[2] > y0 + 1e-4) fn(h[0], h[1], y0, h[2]); if (h[3] < y1 - 1e-4) fn(h[0], h[1], h[3], y1);
+  };
+  const lineaTubo = (pts, r, mat) => { const cp = new THREE.CurvePath(); for (let i = 0; i < pts.length - 1; i++) cp.add(new THREE.LineCurve3(pts[i], pts[i + 1])); add(new THREE.TubeGeometry(cp, pts.length * 6, r, 5, false), mat); };
+
+  // La losa de la platabanda partida en el corte: al bajar se quita la parte de adelante (la que tapa el cuarto).
+  // La parte de atrás conserva exactamente las UV de la losa original, así la azotea se ve igual.
+  const losaAtras = (() => {
+    const full = losaTecho.geometry, fp = full.attributes.position, fu = full.attributes.uv, cz = (Z0 + Z1) / 2;
+    const g = new THREE.BoxGeometry(X1 - X0, .2, RZF - Z0), p = g.attributes.position, uv = g.attributes.uv, dz = (Z0 + RZF) / 2 - cz;
+    for (let f = 0; f < 6; f++) {
+      const ax = f < 2 ? [2, 1] : f < 4 ? [0, 2] : [0, 1], i0 = f * 4;
+      const P = (attr, i, dzz) => [attr.getComponent(i, ax[0]) + (ax[0] === 2 ? dzz : 0), attr.getComponent(i, ax[1]) + (ax[1] === 2 ? dzz : 0)];
+      const [a0, b0] = P(fp, i0, 0), [a1, b1] = P(fp, i0 + 1, 0), [a2, b2] = P(fp, i0 + 2, 0), det = (a1 - a0) * (b2 - b0) - (a2 - a0) * (b1 - b0);
+      const sol = (q0, q1, q2) => { const k1 = ((q1 - q0) * (b2 - b0) - (q2 - q0) * (b1 - b0)) / det, k2 = ((a1 - a0) * (q2 - q0) - (a2 - a0) * (q1 - q0)) / det; return (a, b) => q0 + k1 * (a - a0) + k2 * (b - b0); };
+      const su = sol(fu.getX(i0), fu.getX(i0 + 1), fu.getX(i0 + 2)), sv = sol(fu.getY(i0), fu.getY(i0 + 1), fu.getY(i0 + 2));
+      for (let q = 0; q < 4; q++) { const [a, b] = P(p, i0 + q, dz); uv.setXY(i0 + q, su(a, b), sv(a, b)); }
+    }
+    const m = new THREE.Mesh(g, losaTecho.material); m.position.set(0, -.1, (Z0 + RZF) / 2); m.receiveShadow = true; m.visible = false; scene.add(m); return m;
+  })();
+  const mFantasma = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); // no se ve: solo proyecta sombra
+
+  const pisos = [];                // pisos[k] = { k, y0, y1, grupo, arte, hits, bulbo, items }
+  const contenido = {};            // obras/afiches por piso (se aplican cuando el piso existe)
+  const mBulbo = new THREE.MeshStandardMaterial({ color: '#fff4dc', emissive: '#ffb45c', emissiveIntensity: 2, roughness: .2 });
+  const mFarol = new THREE.MeshStandardMaterial({ color: '#ffe2b0', emissive: '#ffa64a', emissiveIntensity: 0, roughness: .3 });
+  const mHalo = new THREE.MeshBasicMaterial({ color: '#ffad5c', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  const mCalle = new THREE.MeshStandardMaterial({ color: '#6c6860', roughness: .95, emissive: '#ff9a40', emissiveIntensity: 0 });
+  let RM = null, mEdge = null, hojasDef = null;
+  const env = .4;
+  const est = o => new THREE.MeshStandardMaterial({ envMapIntensity: env, ...o });
+  mezclarPisos = k => {
+    mBulbo.emissiveIntensity = lerp(3, 8, sstep(.2, 1, k));
+    mFarol.emissiveIntensity = 9 * sstep(.3, 1, k); mHalo.opacity = .55 * sstep(.3, 1, k); mCalle.emissiveIntensity = .35 * sstep(.3, 1, k);
+  };
+  mezclarPisos(animo);
+
+  const texArte = (img, alListo) => {
+    const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
+    const listo = im => { t.image = im; t.needsUpdate = true; alListo && alListo(im); };
+    if (typeof img === 'string') { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => listo(im); im.src = img; }
+    else if (img && img.tagName === 'IMG' && !img.complete) img.addEventListener('load', () => listo(img), { once: true });
+    else if (img) listo(img);
+    return t;
+  };
+  const tamImg = img => { const w = img && (img.naturalWidth || img.width), h = img && (img.naturalHeight || img.height); return w && h ? w / h : 0; };
+  const quitarArte = P => {
+    for (const o of P.arte.children.slice()) { P.arte.remove(o); o.traverse(q => { if (q.geometry) q.geometry.dispose(); const ms = q.material ? (Array.isArray(q.material) ? q.material : [q.material]) : []; ms.forEach(m => { if (m.userData.propia) { m.map && m.map.dispose(); m.dispose(); } }); }); }
+    P.hits.length = 0;
+  };
+  // cuelga, recuesta o pega las obras/afiches del piso en su pared
+  const ponerArte = (k, items) => aislado(() => ponerArte_(k, items));
+  const ponerArte_ = (k, items) => {
+    const P = pisos[k]; if (!P) return; quitarArte(P); semilla(880 + k);
+    const C = CFG[k].arte, y0 = P.y0;
+    let lista = (items || []).filter(it => it && it.img);
+    if (C.modo === 'hojas' && !lista.length) lista = hojasDef.map((c, i) => ({ img: c, w: .42, h: .594, id: 'paso-' + (i + 1) }));
+    if (!lista.length) return;
+    const dims = lista.map(it => { const a = tamImg(it.img) || (it.w && it.h ? it.w / it.h : .8); const h = it.h || (C.modo === 'hojas' ? .594 : C.modo === 'afiche' ? .6 : .7); return [it.w || h * a, h]; });
+    const gap = C.modo === 'hojas' ? .2 : .24, total = dims.reduce((s, d) => s + d[0], 0) + gap * (lista.length - 1), esc = Math.min(1, (C.x[1] - C.x[0]) / total);
+    let x = (C.x[0] + C.x[1]) / 2 - total * esc / 2;
+    lista.forEach((it, i) => {
+      const [w0, h0] = dims[i], w = w0 * esc, h = h0 * esc, cx = x + w / 2; x += w + gap * esc;
+      const tex = texArte(it.img), g = new THREE.Group(); let hit;
+      if (C.modo === 'hojas' || C.modo === 'afiche') {
+        const geo = new THREE.PlaneGeometry(w, h, 1, 6), pp = geo.attributes.position; for (let q = 0; q < pp.count; q++) { const yy = pp.getY(q) / h + .5; pp.setZ(q, .012 * Math.pow(1 - yy, 3)); } geo.computeVertexNormals();
+        const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .9, envMapIntensity: env }); mat.userData.propia = true;
+        hit = new THREE.Mesh(geo, mat); g.add(hit);
+        for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(.085, .028, .002), RM.tirro); t.position.set(sx * (w / 2 - .01), sy * (h / 2 - .01), .004); t.rotation.z = sx * sy * .7 + rr(-.15, .15); g.add(t); }
+        g.position.set(cx, y0 + C.yc, C.z ?? RZB + .014); g.rotation.z = rr(-.035, .035);
+      } else {
+        const dep = .032, mF = new THREE.MeshStandardMaterial({ map: tex, roughness: .7, envMapIntensity: env }); mF.userData.propia = true;
+        hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, dep), [mEdge, mEdge, mEdge, mEdge, mF, mEdge]); g.add(hit);
+        const marco = it.marco ?? (k === 1 ? (i % 2 === 0) : false);
+        if (marco) { const f = .045; for (const [mx, my, mw, mh] of [[0, h / 2 + f / 2, w + 2 * f, f], [0, -h / 2 - f / 2, w + 2 * f, f], [-w / 2 - f / 2, 0, f, h], [w / 2 + f / 2, 0, f, h]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(mw, mh, dep + .016), RM.marco); m.position.set(mx, my, .006); m.castShadow = m.receiveShadow = true; g.add(m); } }
+        const recostada = C.modo === 'mixto' && i % 2 === 1;
+        if (recostada) { const a = .2, base = k === 2 ? .43 : 0; g.rotation.x = -a; g.position.set(cx, y0 + base + h / 2 * Math.cos(a) + .005, RZB + .02 + dep / 2 + h / 2 * Math.sin(a)); g.rotation.z = rr(-.01, .01); }
+        else { g.position.set(cx, y0 + C.yc + (C.modo === 'mixto' ? .02 : 0), RZB + .012 + dep / 2 + .006); g.rotation.z = rr(-.012, .012); }
+      }
+      hit.castShadow = hit.receiveShadow = true; hit.userData = { piso: k, id: it.id ?? i, i, deco: C.modo === 'hojas' || C.modo === 'afiche' }; // hojas y afiches son decorado: no se tocan
+      P.hits.push(hit); P.arte.add(g);
+    });
+    P.arte.updateMatrixWorld(true);
+  };
+
+  const construirPiso = (k) => aislado(() => construirPiso_(k));
+  const construirPiso_ = (k) => {
+    const C = CFG[k], y0 = yPiso(k), y1 = y0 + RH, grupo = new THREE.Group(); grupo.visible = false; scene.add(grupo);
+    const P = { k, y0, y1, grupo, arte: new THREE.Group(), hits: [], bulbo: V3() }; grupo.add(P.arte);
+    semilla(4400 + k * 37);
+    const tPi = RM.pisos[C.piso];
+    const mPiso = est({ map: texDe(tPi.map), roughnessMap: texDe(tPi.rough, { srgb: false }), roughness: 1 });
+    // piso, losa de abajo y su corte (la losa nervada con cabillas)
+    conHueco(-RX, RX, RZB, RZF, HUECO[k], (a, b, c, d) => add(cajaM(a, b, y0 - .01, y0, c, d), mPiso));
+    if (k < NP) conHueco(-RX - RW, RX + RW, RZB - RW, RZF, HUECO[k], (a, b, c, d) => add(cajaM(a, b, y0 - RT, y0 - .01, c, d), RM.conc));
+    else add(cajaM(-RX - RW - 1.5, RX + RW + 1.5, y0 - 2.6, y0 - .01, RZB - RW, RZF), RM.tierra);
+    add(cajaM(-RX - RW, RX + RW, y0 - RT, y0, RZF, RZF + .004, [0, 2, y0 - RT, RT]), RM.corte);
+    if (k === 1) add(cajaM(X0, X1, -.2, 0, RZF, RZF + .004, [0, 2, -.2, .2]), RM.corte);
+    // techo (la cara de abajo de la losa de arriba)
+    conHueco(-RX, RX, RZB, RZF, k > 1 ? HUECO[k - 1] : null, (a, b, c, d) => add(cajaM(a, b, y1 - .012, y1, c, d), C.techo === 'B' ? RM.techoB : RM.techoT));
+    // paredes: izquierda con ventana y reja, derecha lisa, fondo frisado con la puerta de tela (en planta baja: santamaría)
+    const ven = k < NP ? [RZB + 1.45, RZB + 2.85, y0 + 1.0, y0 + 2.05] : null;
+    muroH(RZB - RW, RZF, y0, y1, ven, (a, b, c, d) => add(cajaM(-RX - RW, -RX, c, d, a, b), RM.bloque));
+    add(cajaM(RX, RX + RW, y0, y1, RZB - RW, RZF), RM.bloque);
+    for (const [a, b] of [[-RX - RW, -RX], [RX, RX + RW]]) add(cajaM(a, b, y0, y1, RZF, RZF + .004, [a, RW, 0, 1.2]), RM.corteMuro);
+    const pue = [-2.8, -2.0, y0, y0 + 2.02];
+    if (k < NP) {
+      muroH(-RX - RW, RX + RW, y0, y1, pue, (a, b, c, d) => add(cajaM(a, b, c, d, RZB - RW, RZB), RM.bloque));
+      const mF = est({ map: texDe(texFriso(C.friso, 1500 + k * 10), { wrap: false }), roughness: .93 });
+      muroH(-RX, RX, y0, y1, pue, (a, b, c, d) => add(cajaM(a, b, c, d, RZB, RZB + .008, [-RX, 2 * RX, y0, RH]), mF));
+      // pasillo oscuro detrás de la puerta, barra y cortina
+      const [px0, px1, , py1] = pue, zp = RZB - RW;
+      add(cajaM(px0 - .3, px1 + .3, y0, y1, zp - 1.5, zp - 1.4), RM.oscuro); add(cajaM(px0 - .3, px0 - .2, y0, y1, zp - 1.4, zp), RM.oscuro); add(cajaM(px1 + .2, px1 + .3, y0, y1, zp - 1.4, zp), RM.oscuro);
+      add(cajaM(px0 - .3, px1 + .3, y0 - .02, y0, zp - 1.4, zp), RM.oscuro); add(cajaM(px0 - .3, px1 + .3, py1, py1 + .02, zp - 1.4, zp), RM.oscuro);
+      add(new THREE.CylinderGeometry(.008, .008, px1 - px0 + .24, 6), M.tubo, (px0 + px1) / 2, py1 + .05, RZB + .04, 0, 0, Math.PI / 2);
+      const cw = .66, ch = 2.0, gc = new THREE.PlaneGeometry(cw, ch, 24, 8), pc = gc.attributes.position;
+      for (let q = 0; q < pc.count; q++) { const xx = pc.getX(q), yy = pc.getY(q), t = (ch / 2 - yy) / ch; pc.setXYZ(q, xx * (1 - .25 * t * t), yy, .035 * Math.sin((xx / cw + .5) * TAU * 4.5) * (1 - .4 * t) + .04 * t * t); }
+      gc.computeVertexNormals(); const cort = new THREE.Mesh(gc, RM.cortina); cort.position.set(px0 + cw / 2 - .02, py1 + .04 - ch / 2, RZB + .06); cort.castShadow = cort.receiveShadow = true; grupo.add(cort);
+    } else {
+      // planta baja: santamaría a medio subir hacia la calle, con su caja arriba
+      const sa = [-2.6, 1.9, y0, y0 + 2.15];
+      muroH(-RX - RW, RX + RW, y0, y1, sa, (a, b, c, d) => add(cajaM(a, b, c, d, RZB - RW, RZB), RM.bloque));
+      const ys = y0 + 1.18;
+      add(cajaM(sa[0], sa[1], ys, sa[3], RZB - RW * .6, RZB - RW * .4, [sa[0], sa[1] - sa[0], ys, sa[3] - ys]), RM.santa);
+      add(cajaM(sa[0] - .05, sa[1] + .05, ys - .05, ys, RZB - RW * .7, RZB - RW * .3), M.reja);
+      add(cajaM(sa[0] - .08, sa[1] + .08, sa[3], sa[3] + .32, RZB, RZB + .36), RM.santa);
+      for (const sx of [sa[0] - .03, sa[1] + .03]) add(cajaM(sx - .03, sx + .03, y0, sa[3], RZB - RW, RZB - RW + .06), M.reja);
+      // la calle, la acera y la casa de enfrente con su poste de luz
+      const zc = RZB - RW;
+      add(cajaM(-9, 9, y0 - .2, y0 - .02, zc - 7.5, zc), mCalle);
+      add(cajaM(-9, 9, y0 - .02, y0 + .12, zc - 1.2, zc), RM.conc);
+      add(cajaM(-9, 9, y0, y0 + 6.5, zc - 7.9, zc - 7.5), RM.bloque);
+      add(cajaM(-2.2, -1.2, y0 + .02, y0 + 2.1, zc - 7.5, zc - 7.46), RM.oscuro); add(cajaM(1.0, 2.4, y0 + 1.1, y0 + 2.1, zc - 7.5, zc - 7.46), RM.oscuro);
+      for (let q = -8; q <= 8; q += 4) add(cajaM(q - .13, q + .13, y0, y0 + 6.5, zc - 7.5, zc - 7.36), RM.conc);
+      const fx = -.4, fz = zc - 5.6;
+      add(new THREE.CylinderGeometry(.07, .1, 5.2, 10), RM.conc, fx, y0 + 2.6, fz);
+      lineaTubo([V3(fx, y0 + 5.0, fz), V3(fx + .2, y0 + 5.25, fz + .2), V3(fx + .9, y0 + 5.3, fz + .9)], .035, M.tubo);
+      add(cajaM(fx + .78, fx + 1.12, y0 + 5.2, y0 + 5.3, fz + .78, fz + 1.12), M.reja);
+      add(new THREE.SphereGeometry(.09, 12, 8), mFarol, fx + .95, y0 + 5.17, fz + .95, 0, 0, 0, [1, .5, 1]);
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), mHalo); halo.position.set(fx + .95, y0 + 5.1, fz + 1.1); grupo.add(halo);
+      const [hc, hx] = cvs(128, 128), gg = hx.createRadialGradient(64, 64, 0, 64, 64, 64); gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(.2, 'rgba(255,255,255,.45)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); hx.fillStyle = gg; hx.fillRect(0, 0, 128, 128); mHalo.map = texDe(hc, { wrap: false }); mHalo.needsUpdate = true;
+      const [lc, lx] = cvs(256, 256), lg = lx.createRadialGradient(128, 110, 0, 128, 110, 128); lg.addColorStop(0, 'rgba(255,255,255,1)'); lg.addColorStop(1, 'rgba(0,0,0,1)'); lx.fillStyle = lg; lx.fillRect(0, 0, 256, 256); mCalle.emissiveMap = texDe(lc, { wrap: false }); mCalle.needsUpdate = true;
+      { const gu = mCalle; gu.map = rep(tc.map, [1, 1]); }
+    }
+    // escalera de concreto sin baranda (sube hacia el fondo y entra por el hueco de la losa de arriba)
+    if (ESCALERA[k] != null) {
+      const [xa, xb] = TIRA[ESCALERA[k]], n = 15, r = (RH + RT) / n, tr = .19, zLow = RZB + .05 + n * tr;
+      for (let i = 0; i < n; i++) { const zt1 = zLow - i * tr, yt = y0 + (i + 1) * r; add(cajaM(xa, xb, Math.max(y0, yt - r - .12), yt, zt1 - tr, zt1), RM.conc); }
+      const L = Math.hypot(n * tr, RH + RT), ang = Math.atan2(RH + RT, n * tr), lg = cajaM(xa, xb, -.07, .07, -L / 2, L / 2);
+      add(lg, RM.conc, 0, y0 + (RH + RT) / 2 - .17, zLow - n * tr / 2, ang, 0, 0);
+    }
+    // bombillo colgando con su cable a la vista, cable al interruptor
+    const bx = -.55, bz = -.75, by = y1 - .52;
+    P.bulbo.set(bx, by - .03, bz);
+    lineaTubo([V3(-RX + .012, y0 + 1.25, -.2), V3(-RX + .012, y1 - .03, -.2), V3(bx, y1 - .03, -.2), V3(bx, y1 - .03, bz), V3(bx, by + .07, bz)], .0045, M.cable);
+    add(new THREE.CylinderGeometry(.018, .02, .055, 12), M.cable, bx, by + .045, bz);
+    add(new THREE.SphereGeometry(.033, 16, 12), mBulbo, bx, by, bz);
+    add(cajaM(-RX, -RX + .03, y0 + 1.17, y0 + 1.3, -.25, -.15), RM.plastico);
+    // matas, silla, tobo, calendario y gaveras: lo de cada piso
+    const silla = (x, z, ry) => add(RM.silla.clone(), RM.plastico, x, y0, z, 0, ry, 0);
+    const mata = (x, z, s = 1) => {
+      add(new THREE.LatheGeometry([V2(0, 0), V2(.1, 0), V2(.13, .2), V2(.14, .21), V2(0, .21)].map(v => v.multiplyScalar(s)), 16), RM.pote, x, y0, z);
+      for (let q = 0; q < 9; q++) { const g = new THREE.ConeGeometry(.024 * s, .46 * s, 5); g.translate(0, .23 * s, 0); colocar(g, 0, 0, 0, 0, 0, 0, [1, 1, .4]); add(g, RM.hoja, x, y0 + .19 * s, z, rr(.25, .75), q / 9 * TAU + rr(-.2, .2), 0); }
+    };
+    const tobo = (x, z) => add(new THREE.LatheGeometry([V2(0, .005), V2(.13, 0), V2(.135, .01), V2(.16, .28), V2(.168, .285), V2(.165, .3), V2(.152, .29), V2(.125, .02), V2(0, .02)], 24), M.tobo, x, y0, z);
+    if (k < NP) { const cal = new THREE.Mesh(new THREE.PlaneGeometry(.3, .45), RM.calendario); cal.position.set(-RX + .01, y0 + 1.6, RZB + .75); cal.rotation.y = Math.PI / 2; cal.castShadow = cal.receiveShadow = true; grupo.add(cal); }
+    if (k === 1) { silla(-2.15, -1.55, .7); mata(-RX + .3, RZB + 1.25); mata(-RX + .32, RZF - .45, .8); tobo(-1.55, RZB + .35); }
+    if (k === 2) {
+      for (const bxx of [-1.6, -.3, 1.0]) for (let c = 0; c < 2; c++) add(wbox(.4, .2, .15), M.bloqueGris, bxx, y0 + .1 + c * .2, RZB + .2, 0, Math.PI / 2 + rr(-.05, .05), 0);
+      add(wbox(3.0, .03, .3), M.madera, -.3, y0 + .415, RZB + .2, 0, rr(-.01, .01), 0);
+      silla(-2.2, -1.2, .6); mata(-RX + .3, RZB + 1.2, .9); tobo(-RX + .35, RZF - .6);
+    }
+    if (k === 3) {
+      add(cajaM(-1.9, -.7, y0 + .72, y0 + .76, -.9, -.2), M.madera); for (const [lx, lz] of [[-1.85, -.85], [-.75, -.85], [-1.85, -.25], [-.75, -.25]]) add(cajaM(lx - .025, lx + .025, y0, y0 + .72, lz - .025, lz + .025), M.madera);
+      silla(-1.3, .05, Math.PI + .2); silla(-.15, -.4, -1.2); mata(-RX + .3, RZB + 1.2, 1.1);
+    }
+    if (k === 4) {
+      const colores = ['#b3261e', '#2c6e3a', '#d9a520', '#b3261e', '#1f5a9e'];
+      for (let q = 0; q < 5; q++) { const m = new THREE.Mesh(geoGav, new THREE.MeshStandardMaterial({ color: colores[q], roughness: 1, vertexColors: true, envMapIntensity: env, ...plas })); m.position.set(-2.55 + (q > 2 ? .55 : 0), y0 + (q % 3) * .3 + .001, RZB + .5 + (q > 2 ? .1 : 0)); m.rotation.y = rr(-.08, .08) + (q > 2 ? .3 : 0); if (q > 2) m.position.y = y0 + (q - 3) * .3 + .001; m.castShadow = m.receiveShadow = true; grupo.add(m); }
+      silla(1.15, -1.75, -.5); tobo(-.9, RZB + .45); mata(-RX + .35, RZF - .5, 1.2);
+    }
+    volcar(true, true, grupo);
+    // pared fantasma en el corte: no se dibuja, solo le da sombra al cuarto (el sol entra por la ventana, no por el corte)
+    const fant = new THREE.Mesh(cajaM(-RX - RW - .6, RX + RW + .6, y0 - RT, y1 + .02, RZF + .02, RZF + .14), mFantasma); fant.castShadow = true; grupo.add(fant);
+    pisos[k] = P;
+    ponerArte(k, contenido[k]);
+    return P;
+  };
+  const pisosListos = (async () => {
+    await new Promise(r => setTimeout(r, 300));
+    let Rp = mulberry32(7070); const paso = fn => { const prev = R; R = Rp; try { return fn(); } finally { Rp = R; R = prev; } };
+    const tTe = paso(texTecho); await pausa();
+    const pisosT = paso(() => ({ cemento: texPiso('cemento'), granito: texPiso('granito'), ceramica: texPiso('ceramica') })); await pausa();
+    const [tCo, tCm, tSa] = paso(() => [texCorteLosa(), texCorteMuro(), texSantamaria()]); await pausa();
+    paso(() => { RM = {
+      pisos: pisosT,
+      bloque: Object.assign(M.bloque.clone(), { envMapIntensity: env }), conc: Object.assign(M.concreto.clone(), { envMapIntensity: env }),
+      techoB: est({ map: texDe(tTe.map), normalMap: texDe(tTe.normal, { srgb: false }), roughness: .95 }),
+      techoT: est({ map: rep(tc.map, [1 / .6, 1 / .6]), normalMap: rep(tc.normal, [1 / .6, 1 / .6], false), roughness: .95, color: '#c2bcb1' }),
+      corte: est({ map: texDe(tCo), roughness: .95 }), corteMuro: est({ map: texDe(tCm), roughness: .95 }),
+      tierra: est({ color: '#4a3a2c', roughness: 1, map: rep(tc.map, [1, 1]) }), oscuro: est({ color: '#17130f', roughness: 1, envMapIntensity: .1 }),
+      cortina: est({ map: texDe(texCortina(), { wrap: false }), roughness: .95, side: THREE.DoubleSide }),
+      calendario: est({ map: texDe(texCalendario(), { wrap: false }), roughness: .85 }),
+      santa: est({ map: texDe(tSa, { wrap: false }), roughness: .6, metalness: .35 }),
+      plastico: est({ color: '#c9c1ad', roughness: .8 }), pote: est({ color: '#9c4a2c', roughness: .8 }), hoja: est({ color: '#5d7a3c', roughness: .7 }),
+      tirro: est({ color: '#d8c9a0', roughness: .9, transparent: true, opacity: .88 }), marco: M.madera,
+      silla: geoSilla(),
+    };
+    mEdge = est({ color: '#e6dfcf', roughness: .9 });
+    hojasDef = [0, 1, 2, 3].map(texHoja); });
+    for (let k = 1; k <= NP; k++) { construirPiso(k); await pausa(); }
+    // compila los sombreadores ahora (con los pisos a la vista un instante) para que el primer descenso no dé tirones
+    try { const vis = pisos.map(P => P && P.grupo.visible); pisos.forEach(P => P && (P.grupo.visible = true)); if (renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); pisos.forEach((P, i) => P && (P.grupo.visible = vis[i])); } catch (e) { }
+    return true;
+  })();
+
   /* ================================================================ cámara */
   let prog = 0, progObj = 0, enfocada = null, mx = 0, my = 0, pmx = 0, pmy = 0;
   const camTgt = V3();
+  // Descenso: d = 0 azotea (la toma final de la portada), 1 Piso 3, 2 Piso 2, 3 Piso 1, 4 Planta baja.
+  // Entre dos enteros la cámara se acerca al corte, cruza la losa (que llena la pantalla un instante) y se aleja al cuarto de abajo.
+  let desc = 0, descObj = 0, lenteOn = false; const encuadre = { x: null, y: null };
+  const _pS = V3(), _pE = V3(), _dS = V3(), _dE = V3(), _dM = V3(0, 0, -1), _dd = V3();
+  const fovPiso = () => disp === 'ancho' ? 58 : 90; // celular: lente vertical amplia; en horizontal sigue siendo ~55°
+  const lentePiso = () => [encuadre.x ?? 0, encuadre.y ?? (disp === 'ancho' ? 0 : .2)];
+  // Toma de cada piso: dentro del corte, de frente y un poco desde arriba. En pantalla ancha la cámara se acerca hasta que
+  // el cuadro no se sale del cuarto (ni vecinos ni otros pisos): solo fondo, dos laterales, piso y techo, y en el borde
+  // el corte de la losa. En celular vertical no cabe todo: se aleja lo justo para que las dos laterales asomen al fondo.
+  const posePiso = (k, pos, dir) => {
+    const fov = fovPiso(), [lx, ly] = lentePiso(), tV = Math.tan(fov * DEG / 2), tH = tV * camera.aspect, y0 = yPiso(k), ojo = 1.42;
+    // si el cuarto va corrido (texto HTML al lado), la cámara también se corre un poco hacia ese lado para que la pared
+    // lateral del lado contrario al texto no quede cortada por el borde
+    let dist, cx = clamp(lx * 2, -.45, .45);
+    if (disp === 'ancho') {
+      const b = RX + RW * .6, dv = (RH - ojo + RT * .55) / (tV * (1 + 2 * Math.abs(ly))), dh = Math.min((b + cx) / (tH * (1 + 2 * lx)), (b - cx) / (tH * (1 - 2 * lx)));
+      dist = clamp(Math.min(dv, dh), 1.2, 6);
+    } else { cx = 0; dist = Math.max(RX * 1.04 / tH - RD, 1.6); }
+    pos.set(cx, y0 + ojo, RZF + dist); dir.set(cx * .6, y0 + 1.1, RZB).sub(pos).normalize();
+    return fov;
+  };
+  const herm = (p0, p1, m0, m1, u) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * p1 + (u3 - u2) * m1; };
+  const poseDescenso = (d, C) => {
+    const k = Math.min(Math.floor(d), NP - 1), t = d - k;
+    let fS, lS = [0, 0];
+    if (k === 0) { _pS.copy(camera.position); _dS.copy(camTgt).sub(camera.position).normalize(); fS = C.fov; }
+    else { fS = posePiso(k, _pS, _dS); lS = lentePiso(); }
+    const fE = posePiso(k + 1, _pE, _dE), lE = lentePiso(), e = easeIO(t), fov = lerp(fS, fE, e);
+    const grosor = k === 0 ? .2 : RT, ym = k === 0 ? -.1 : yPiso(k) - RT / 2, zm = RZF + 2.4 * grosor / Math.tan(lerp(fS, fE, .5) * DEG / 2); // la losa pasa como una franja (corte de sección), no llena la pantalla
+    const vm = (_pE.y - _pS.y) * 1.4;
+    let y, z;
+    if (t < .5) { const u = t / .5; y = herm(_pS.y, ym, 0, vm * .5, u); z = herm(_pS.z, zm, 0, 0, u); _dd.copy(_dS).lerp(_dM, sstep(0, 1, u)); }
+    else { const u = (t - .5) / .5; y = herm(ym, _pE.y, vm * .5, 0, u); z = herm(zm, _pE.z, 0, 0, u); _dd.copy(_dM).lerp(_dE, sstep(0, 1, u)); }
+    const q = sstep(0, 1, Math.abs(2 * t - 1));
+    camera.position.set(lerp(_pS.x, _pE.x, e) + .05 * (1 - q), y, z); camTgt.copy(camera.position).add(_dd.normalize());
+    const l = t < .5 ? lS : lE; // sin corrimiento de lente al cruzar la losa
+    return { fov, lx: l[0] * q, ly: l[1] * q };
+  };
   const ponerCamara = (dt) => {
     const C = camPos[disp], t = easeIO(clamp(prog, 0, 1));
     camera.position.copy(C.p0[0]).lerp(p1Pos, t); camTgt.copy(C.p0[1]).lerp(C.p1t, t);
+    const L = desc > 1e-4 ? poseDescenso(desc, C) : null;
     if (!reducido && !enfocada) { pmx += (mx - pmx) * amort(2.5, dt); pmy += (my - pmy) * amort(2.5, dt); }
     camera.position.x += pmx * .06; camera.position.y += -pmy * .03;
-    camera.lookAt(camTgt); camera.updateMatrixWorld(true);
+    camera.lookAt(camTgt);
+    if (L) { camera.fov = L.fov; camera.updateProjectionMatrix(); const e = camera.projectionMatrix.elements; e[8] = -2 * L.lx; e[9] = -2 * L.ly; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); lenteOn = true; }
+    else if (lenteOn) { camera.fov = C.fov; camera.updateProjectionMatrix(); lenteOn = false; }
+    camera.updateMatrixWorld(true);
+  };
+  // estado de los pisos según el descenso: qué se ve, hacia dónde apunta la sombra del sol, el bombillo y la luz de ambiente
+  const actualizarPisos = () => {
+    const d = desc, fD = sstep(0, .6, d);
+    losaTecho.visible = d <= 1e-4; losaAtras.visible = d > 1e-4;
+    for (let k = 1; k <= NP; k++) { const P = pisos[k]; if (P) P.grupo.visible = d > 1e-4 && Math.abs(d - k) < 1.6; }
+    const kk = Math.min(NP - 1, Math.floor(d)), t = d - kk, cy = q => q === 0 ? 0 : yPiso(q) + RH / 2;
+    sol.target.position.set(0, lerp(cy(kk), cy(kk + 1), t), lerp(-.5, (RZB + RZF) / 2, fD));
+    sol.position.copy(cieloU.uSun.value).multiplyScalar(22).add(sol.target.position);
+    const cruce = d > 1e-4 && d < NP ? Math.pow(1 - Math.abs(2 * (d - Math.floor(d)) - 1), 2) : 0; // oscurece un instante al cruzar la losa
+    hemi.intensity = hemiBase * lerp(1, .55, fD); renderer.toneMappingExposure = expoBase * lerp(1, 1.12, fD) * (1 - .38 * cruce);
+    const Pb = pisos[clamp(Math.round(d), 1, NP)];
+    if (Pb) bombillo.position.copy(Pb.bulbo); bombillo.intensity = Pb ? bombBase * sstep(.2, .7, d) : 0;
   };
   const vis = (d) => { const h = 2 * d * Math.tan(camera.fov * DEG / 2); return [h * camera.aspect, h]; };
   const _fq = new THREE.Quaternion(), _fp = V3(), _rq = new THREE.Quaternion(), _rp = V3(), _rs = V3(), _flipQ = new THREE.Quaternion();
@@ -1237,7 +1732,8 @@ export async function createPortada(canvas, opts = {}) {
   /* ============================================================ entradas */
   const ray = new THREE.Raycaster(), ndc = V2();
   const tirar = (cx, cy) => { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); };
-  const loteEn = (cx, cy) => { tirar(cx, cy); const objs = obras.map(o => o.hit).concat(obras.map(o => o.cuadro)); const h = ray.intersectObjects(objs, false)[0]; return h ? h.object.userData.lot : null; };
+  const arteEn = (cx, cy) => { if (desc < .5) return null; const objs = []; pisos.forEach(P => P && P.grupo.visible && objs.push(...P.hits)); if (!objs.length) return null; tirar(cx, cy); const h = ray.intersectObjects(objs, false)[0]; return h && !h.object.userData.deco ? h.object.userData : null; };
+  const loteEn = (cx, cy) => { if (desc > .3) return null; tirar(cx, cy); const objs = obras.map(o => o.hit).concat(obras.map(o => o.cuadro)); const h = ray.intersectObjects(objs, false)[0]; return h ? h.object.userData.lot : null; };
   const obraEnfocadaEn = (cx, cy) => { if (!enfocada) return false; tirar(cx, cy); return ray.intersectObject(enfocada.cuadro, false).length > 0; };
   const punteros = new Map(); let toque = null, pinza = null;
   const onDown = e => {
@@ -1249,7 +1745,7 @@ export async function createPortada(canvas, opts = {}) {
   const onMove = e => {
     mx = e.clientX / window.innerWidth * 2 - 1; my = e.clientY / window.innerHeight * 2 - 1;
     const p = punteros.get(e.pointerId);
-    if (!p) { if (e.pointerType === 'mouse') canvas.style.cursor = (enfocada ? obraEnfocadaEn(e.clientX, e.clientY) : loteEn(e.clientX, e.clientY) != null) ? 'pointer' : ''; return; }
+    if (!p) { if (e.pointerType === 'mouse') canvas.style.cursor = (enfocada ? obraEnfocadaEn(e.clientX, e.clientY) : (loteEn(e.clientX, e.clientY) != null || arteEn(e.clientX, e.clientY) != null)) ? 'pointer' : ''; return; }
     p.x = e.clientX; p.y = e.clientY;
     if (toque && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 6) toque.mov = true;
     if (enfocada && punteros.size === 2 && pinza) { const [a, b] = [...punteros.values()]; enfocada.zoom = clamp(pinza.z * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, pinza.d), 1, 3); }
@@ -1261,7 +1757,7 @@ export async function createPortada(canvas, opts = {}) {
     if (!habia || !toque || punteros.size) { if (!punteros.size) toque = null; return; }
     const click = !toque.mov && performance.now() - toque.t < 800; toque = null; if (!click) return;
     if (enfocada) { if (obraEnfocadaEn(e.clientX, e.clientY)) cb.art(enfocada.n); else cb.bg(); }
-    else { const n = loteEn(e.clientX, e.clientY); if (n != null) cb.sel(n); }
+    else { const n = loteEn(e.clientX, e.clientY); if (n != null) cb.sel(n); else { const a = arteEn(e.clientX, e.clientY); if (a) cb.piso(a.piso, a.id, a.i); } }
   };
   const onCancel = e => { punteros.delete(e.pointerId); if (!punteros.size) { toque = null; pinza = null; } };
   const onWheel = e => { if (!enfocada) return; e.preventDefault(); enfocada.zoom = clamp(enfocada.zoom * Math.exp(-e.deltaY * .0015), 1, 3); limitarPan(enfocada); };
@@ -1280,8 +1776,9 @@ export async function createPortada(canvas, opts = {}) {
     tiempo += dt;
     const k = reducido ? 1 : amort(3.2, dt);
     prog += (progObj - prog) * k; if (Math.abs(progObj - prog) < 1e-4) prog = progObj;
+    desc += (descObj - desc) * (reducido ? 1 : amort(2.6, dt)); if (Math.abs(descObj - desc) < 1e-4) desc = descObj;
     animo += (animoObj - animo) * (reducido ? 1 : amort(2.2, dt)); if (Math.abs(animoObj - animo) < 1e-3) animo = animoObj; if (animo !== animoHecho) { mezclar(animo); animoHecho = animo; }
-    ponerCamara(dt);
+    ponerCamara(dt); actualizarPisos();
     let aMax = 0;
     for (const o of obras) {
       const vA = reducido ? 1 : dt / .85, vF = reducido ? 1 : dt / .7;
@@ -1330,8 +1827,18 @@ export async function createPortada(canvas, opts = {}) {
   /* ================================================================= API */
   const api = {
     setProgress(p) { progObj = clamp(+p || 0, 0, 1); if (reducido) prog = progObj; },
+    setDescenso(d) { descObj = clamp(+d || 0, 0, NP); if (reducido) desc = descObj; },
+    setPisoContenido(piso, items) { const k = numPiso(piso); if (!(k >= 1 && k <= NP)) return; contenido[k] = items || []; if (pisos[k]) ponerArte(k, contenido[k]); },
+    setEncuadre(o = {}) { encuadre.x = o.x ?? null; encuadre.y = o.y ?? null; },
+    anchorPiso(piso, i) {
+      const P = pisos[numPiso(piso)], h = P && P.hits[i]; if (!h) return { x: 0, y: 0, visible: false };
+      const g = h.parent, b = new THREE.Box3().setFromObject(h), p = V3((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2).project(camera);
+      const x = (p.x + 1) / 2, y = (1 - p.y) / 2; return { x, y, visible: P.grupo.visible && Math.abs(desc - P.k) < .25 && p.z > -1 && p.z < 1 && x > -.02 && x < 1.02 && y > -.02 && y < 1.02 && !!g };
+    },
+    pisosListos,
     anchor(n) {
       const o = obraDe(n); if (!o) return { x: 0, y: 0, visible: false };
+      if (desc > .3) return { x: 0, y: 0, visible: false };
       const p = o.grupo.localToWorld(V3(0, -.035, .15)).project(camera);
       const x = (p.x + 1) / 2, y = (1 - p.y) / 2, dentro = p.z > -1 && p.z < 1 && x > -.02 && x < 1.02 && y > -.02 && y < 1.02;
       return { x, y, visible: dentro && !obras.some(q => q.a > .01) };
@@ -1378,11 +1885,12 @@ export async function createPortada(canvas, opts = {}) {
     // solo para pruebas: avanza la simulación sin depender del reloj y dibuja un cuadro
     _step(seg = 1, fps = 30) { const n = Math.max(1, Math.round(seg * fps)); for (let i = 0; i < n; i++) paso1(1 / fps); renderer.render(scene, camera); },
     _interno: null,
-    _info() { return { calidad: +calidad.toFixed(2), pr: +renderer.getPixelRatio().toFixed(2), disp, prog, animo, zamuros: zamuros.map(z => z.estado), mios: [...mios.keys()], enfocada: enfocada && enfocada.n, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
+    _info() { return { calidad: +calidad.toFixed(2), pr: +renderer.getPixelRatio().toFixed(2), disp, prog, desc: +desc.toFixed(3), animo, zamuros: zamuros.map(z => z.estado), mios: [...mios.keys()], enfocada: enfocada && enfocada.n, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
   };
   // zamuro errante: arranca posado sobre el tinaco
   errante = nuevoZamuro(); errante.ponerEn({ pos: V3(TX + .06, .4 + 1.34, TZ + .04), yaw: .5, lot: 0, tipo: 'tinaco' });
-  api._interno = { scene, camera, renderer, zamuros, nuevoZamuro, obras };
+  api._interno = { scene, camera, renderer, zamuros, nuevoZamuro, obras, pisos };
+  if (opts.pisos) for (const [p, items] of Object.entries(opts.pisos)) { const k = numPiso(isNaN(+p) ? p : +p); if (k >= 1 && k <= NP) contenido[k] = items || []; }
   api.resize();
   ponerCamara(0); paso1(0); renderer.render(scene, camera);
   api.resume();

@@ -3,7 +3,9 @@
 // Salida:
 //   mvp/3d/fondo-escritorio.jpg y mvp/3d/fondo-movil.jpg   → la casa de los artistas (#artistas)
 //   mvp/3d/portada-escritorio.jpg y mvp/3d/portada-movil.jpg → la platabanda del inicio (#inicio), toma amplia (p = 0)
-// Tarda varios minutos: Chrome sin pantalla dibuja el 3D por software (swiftshader).
+//   mvp/3d/rancho-{p3,p2,p1,pb}-{escritorio,movil}.jpg → los cuatro pisos del rancho por dentro (el descenso del inicio)
+// Solo algunas tomas: node herramientas/fondo3d.mjs rancho   (filtra por el nombre del archivo)
+// Tarda varios minutos: Chrome sin pantalla dibuja el 3D por software (swiftshader). Con GPU=1 usa la tarjeta de video.
 import { readFileSync, writeFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { join, dirname, resolve, extname, normalize } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -30,7 +32,9 @@ const nav = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Progra
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
 if (!nav) { console.log('✗ No encontré Chrome/Edge'); process.exit(1); }
 const perfil = join(mkdtempSync(join(tmpdir(), 'fondo3d-')), 'perfil');
-const chrome = spawn(nav, ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars',
+// GPU=1 usa la tarjeta de video del equipo (mucho más rápido); por defecto, swiftshader (funciona en cualquier máquina)
+const angulo = process.env.GPU ? ['--use-angle=default', '--ignore-gpu-blocklist'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const chrome = spawn(nav, ['--headless=new', ...angulo, '--hide-scrollbars',
   '--remote-debugging-port=0', `--user-data-dir=${perfil}`, 'about:blank'], { stdio: 'ignore' });
 
 // listo: expresión que es verdadera cuando la escena terminó de cargar; preparar: deja la escena quieta para la foto
@@ -42,12 +46,26 @@ const PORTADA = {
   preparar: `(async()=>{scrollTo(0,0);await new Promise(r=>setTimeout(r,800));const a=__prueba.portada._prueba.api();a.pause();a.setProgress(0);
     a.resize();const R=a._interno.renderer;R.setPixelRatio(1);R.setSize(innerWidth,innerHeight,false);a._step(3);await new Promise(r=>setTimeout(r,1500));})()`,
 };
+// Cada piso del rancho: la página baja sola hasta ese piso (mismo encuadre que el 3D: en escritorio el cuarto va corrido a la
+// derecha para dejar sitio a la tarjeta), y la escena se deja quieta en el cuarto. Calidad 68 (cada foto queda por debajo de 200 KB).
+const PISO = k => ({
+  hash: '#inicio', canvas: 'pt-canvas', calidad: 68,
+  listo: PORTADA.listo,
+  preparar: `(async()=>{const P=__prueba.portada._prueba,a=P.api();await a.pisosListos;P.irNivel(${k},true);await new Promise(r=>setTimeout(r,900));
+    __prueba.portada.actualizar();a.pause();a.resize();const R=a._interno.renderer;R.setPixelRatio(1);R.setSize(innerWidth,innerHeight,false);a._step(6);await new Promise(r=>setTimeout(r,1500));})()`,
+});
+const RANCHO = ['p3', 'p2', 'p1', 'pb'].flatMap((n, i) => [
+  { archivo: `rancho-${n}-escritorio.jpg`, width: 1600, height: 900, mobile: false, ...PISO(i + 1) },
+  { archivo: `rancho-${n}-movil.jpg`, width: 720, height: 1280, mobile: true, ...PISO(i + 1) },
+]);
+const filtro = process.argv[2] || '';
 const TOMAS = [
   { archivo: 'fondo-escritorio.jpg', width: 1600, height: 900, mobile: false, ...CASA },
   { archivo: 'fondo-movil.jpg', width: 720, height: 1280, mobile: true, ...CASA },
   { archivo: 'portada-escritorio.jpg', width: 1600, height: 900, mobile: false, ...PORTADA },
   { archivo: 'portada-movil.jpg', width: 720, height: 1280, mobile: true, ...PORTADA },
-];
+  ...RANCHO,
+].filter(t => t.archivo.includes(filtro));
 try {
   const archivoPuerto = join(perfil, 'DevToolsActivePort');
   for (let i = 0; i < 100 && !existsSync(archivoPuerto); i++) await sleep(100);
@@ -69,10 +87,12 @@ try {
     // Solo la escena: se oculta todo el HTML encima del canvas
     await evalua(`(()=>{const s=document.createElement('style');s.textContent='body>*:not(#${t.canvas}){visibility:hidden!important}#${t.canvas}{opacity:1!important;transition:none!important;transform:none!important}html{scrollbar-gutter:auto!important}';document.head.appendChild(s);})()`);
     await evalua(t.preparar);
-    const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 72, clip: { x: 0, y: 0, width: t.width, height: t.height, scale: 1 } });
+    const y = await evalua('scrollY') || 0; // el recorte va en coordenadas del documento: la parte visible
+    const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: t.calidad || 72, clip: { x: 0, y, width: t.width, height: t.height, scale: 1 } });
     const buf = Buffer.from(r.result.data, 'base64');
     writeFileSync(join(MVP, '3d', t.archivo), buf);
     console.log(`✓ mvp/3d/${t.archivo} (${Math.round(buf.length / 1024)} KB)`);
     ws.close();
+    await fetch(`http://127.0.0.1:${puerto}/json/close/${pagina.id}`).catch(() => { }); // una escena 3D a la vez
   }
 } finally { chrome.kill(); srv.close(); }

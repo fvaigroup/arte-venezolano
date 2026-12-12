@@ -311,8 +311,66 @@ body.pt-no3d .pt-ctrl{position:static;justify-content:flex-end;max-width:1240px;
  #pt-panel{top:auto;left:0;width:100%;max-height:56vh;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(105%)}
  #pt-panel.sin3d{max-height:88vh}
 }
-/* secciones de la portada debajo de la platabanda */
-.pt-secs{position:relative;background:var(--asf);padding:12px 0 10px;pointer-events:auto}
+/* ===== El rancho por dentro: el inicio sigue bajando de la platabanda a la planta baja (P3 · P2 · P1 · PB) =====
+   El canvas se queda fijo; cada piso es un tramo vacío (.pt-pasa: la cámara atraviesa la losa) y una tarjeta HTML.
+   Escritorio: tarjeta a la izquierda, el cuarto se corre a la derecha (api.setEncuadre). Celular: cuarto arriba, tarjeta abajo. */
+.pt-rancho{position:relative;pointer-events:none}
+.pt-piso{position:relative;padding-bottom:40vh}
+#sec-vivo{padding-top:6vh}
+.pt-pasa{height:100vh}
+.pt-pbg{display:none}
+.pt-pcard{position:relative;pointer-events:auto;width:min(520px,42vw);margin-left:max(4vw,16px);background:rgba(11,11,11,.88);border:1px solid var(--line);border-radius:12px;padding:4px 22px 22px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.pt-pcard h2.sec{margin:4px 0 6px}
+.pt-pcard h2.sec:focus{outline:none}
+.pt-nivel{margin:16px 0 0;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.16em;color:var(--gav)}
+.pt-pcard .cards2,.pt-pcard .lots{grid-template-columns:1fr 1fr;gap:12px}
+.pt-pcard .card{padding:14px}
+.pt-pcard .card h3{font-size:1.05rem}
+.pt-pcard .pt-card-img{aspect-ratio:4/3}
+.pt-pcard .steps.s4{grid-template-columns:1fr 1fr}
+.pt-pcard .clockbig{margin:14px 0}
+.pt-pcard .row{display:flex;flex-wrap:wrap;gap:10px}
+body:not(.pt-no3d) #sec-artistas .gavera{display:none}
+body.pt-no3d .pt-solo3d{display:none}
+@media (max-width:760px),(max-aspect-ratio:1/1){
+ .pt-pcard{width:auto;margin:0 56px 0 10px;padding:2px 14px 16px}
+ .pt-pcard .cards2,.pt-pcard .lots,.pt-pcard .steps.s4{grid-template-columns:1fr}
+ .pt-piso{padding-bottom:45vh}
+}
+/* indicador de piso: a la derecha, a media altura (lejos de WhatsApp abajo a la izquierda y de LUZ/SONIDO abajo a la derecha) */
+.pt-niveles{display:none}
+body.v-portada .pt-niveles{display:flex;flex-direction:column;align-items:flex-end;gap:4px;position:fixed;right:max(1vw,8px);top:50%;transform:translateY(-50%);z-index:6;pointer-events:auto;transition:opacity .3s,visibility .3s}
+.pt-niveles button{min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;background:rgba(11,11,11,.8);color:var(--pap);border:1px solid var(--line);border-radius:8px;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.1em;cursor:pointer}
+.pt-niveles .nm{display:none;font:600 12px/1 "Space Grotesk",sans-serif;letter-spacing:.02em;color:var(--pap)}
+.pt-niveles button[aria-current]{border-color:var(--gav);color:var(--gav)}
+.pt-niveles button[aria-current] .nm{display:inline}
+.pt-niveles button:hover{border-color:var(--pap)}
+.pt-niveles button:focus-visible{outline:3px solid var(--pap);outline-offset:2px}
+body.pt-foco .pt-niveles,body.pt-fuera .pt-niveles,body.pt-arriba .pt-niveles,body.pt-gav .pt-niveles{opacity:0;visibility:hidden}
+@media (max-width:760px),(max-aspect-ratio:1/1){
+ body.v-portada .pt-niveles{right:6px;gap:3px}
+ .pt-niveles button{padding:0 4px;font-size:10px;letter-spacing:.06em}
+ .pt-niveles button[aria-current] .nm{display:none}
+ .pt-niveles .pt-nv-pl b{writing-mode:vertical-rl;transform:rotate(180deg);padding:8px 0;letter-spacing:.12em}
+ body.pt-no3d .pt-sub{padding-right:58px}
+}
+/* LUZ/SONIDO se quedan a mano mientras bajas por el rancho */
+body.v-portada:not(.pt-no3d) .pt-ctrl{position:fixed;z-index:6}
+body.pt-fuera .pt-ctrl{visibility:hidden}
+/* Plan B: cada piso lleva de fondo la foto de su cuarto (herramientas/fondo3d.mjs), pegada mientras pasa su tarjeta */
+body.pt-no3d .pt-pasa{height:42vh}
+body.pt-no3d .pt-piso{padding-bottom:14vh}
+body.pt-no3d .pt-pbg{display:block;position:sticky;top:0;height:100vh;margin-bottom:-100vh;background:var(--foto) center/cover no-repeat,linear-gradient(180deg,#2a1f19 0%,#7a3e2c 45%,#5b3426 70%,#1d1612 100%)}
+#sec-artistas{--foto:url(3d/rancho-p3-escritorio.jpg)}
+#sec-fijo{--foto:url(3d/rancho-p2-escritorio.jpg)}
+#sec-como{--foto:url(3d/rancho-p1-escritorio.jpg)}
+#sec-proximo{--foto:url(3d/rancho-pb-escritorio.jpg)}
+@media (max-aspect-ratio:1/1){
+ #sec-artistas{--foto:url(3d/rancho-p3-movil.jpg)}
+ #sec-fijo{--foto:url(3d/rancho-p2-movil.jpg)}
+ #sec-como{--foto:url(3d/rancho-p1-movil.jpg)}
+ #sec-proximo{--foto:url(3d/rancho-pb-movil.jpg)}
+}
 .pt-pronto{display:grid;grid-template-columns:120px 1fr auto;gap:18px;align-items:center;background:var(--pap);color:var(--asf);border-radius:4px;padding:16px;border-top:8px solid var(--asf)}
 .pt-pronto img{width:120px;height:120px;object-fit:cover;display:block;box-shadow:0 0 0 5px var(--gc,var(--gav))}
 .pt-pronto h3{font:400 clamp(1.4rem,2.6vw,1.9rem)/1 Anton,Impact,sans-serif;margin:6px 0;text-transform:uppercase;letter-spacing:.02em}
@@ -836,8 +894,9 @@ function ptPronto(){const l=LOTS.filter(x=>x.end>Date.now()).sort((a,b)=>a.end-b
    <div><div class="mono"><b>LOTE #${pad(l.n)} · ${esc(l.artist)}</b> ${l.ext?'<span class="tag t-rojo">CIERRE EXTENDIDO</span>':''}</div><h3>${esc(l.title)}</h3>
    <div class="mono">${l.bids.length?'PUJA LÍDER · POSTOR #'+pad(l.bids[0].p):'PRECIO BASE'} · <b>${usd(actual(l))}</b> · ${l.bids.length} pujas</div></div>
    <div><span class="mono">CIERRA EN</span><b class="cd" data-cd="${l.n}">${fmt(l.end-Date.now())}</b><a class="btn b-rojo" href="#lote-${l.n}">Ver y pujar</a></div></div>`;}
-function ptFijo(){const it=[...OBRAS().filter(o=>o.estado==='venta').map(o=>({src:imgObra(o),t:o.title,a:o.autor,s:o.y+' · '+o.specs,v:o.precio,b:`comprarObra('${o.id}')`,k:'Portafolio',h:'#obra-'+o.id})),
-   ...LOTS.filter(l=>l.estado==='A la venta (precio fijo)').map(l=>({src:img(l),t:l.title,a:l.artist,s:l.y+' · '+l.specs,v:l.base,b:`comprar(${l.n})`,k:'Drop #01 · Lote #'+pad(l.n),h:'#lote-'+l.n,code:l.code}))];
+function fijoItems(){return [...OBRAS().filter(o=>o.estado==='venta').map(o=>({src:imgObra(o),t:o.title,a:o.autor,s:o.y+' · '+o.specs,v:o.precio,b:`comprarObra('${o.id}')`,k:'Portafolio',h:'#obra-'+o.id})),
+   ...LOTS.filter(l=>l.estado==='A la venta (precio fijo)').map(l=>({src:img(l),t:l.title,a:l.artist,s:l.y+' · '+l.specs,v:l.base,b:`comprar(${l.n})`,k:'Drop #01 · Lote #'+pad(l.n),h:'#lote-'+l.n,code:l.code}))];}
+function ptFijo(){const it=fijoItems();
   if(!it.length)return `<div class="card"><p>Por ahora no hay obras a precio fijo. Vuelve después del cierre del Drop.</p></div>`;
   return `<div class="lots">${it.map(o=>`<div class="card"><img class="pt-card-img" src="${o.src}" alt="${esc(o.t)}, de ${esc(o.a)} (obra de ejemplo)" loading="lazy" width="320" height="320">
    <span class="tag t-gav">A PRECIO FIJO</span> <span class="mono note">${esc(o.k)}</span><h3 style="margin-top:8px"><a href="${o.h}" style="color:inherit">${esc(o.t)}</a></h3><p class="note" style="margin:4px 0 12px">${esc(o.a)} · ${esc(o.s)}</p>
@@ -866,21 +925,27 @@ function vInicio(){const t=left(proxCierre()-Date.now())||{d:0,h:0,m:0,s:0};
   </section>
   <div class="pt-ctrl"><button type="button" data-pt="luz" aria-pressed="false">LUZ · TARDE</button><button type="button" data-pt="sonido" aria-pressed="false">SONIDO · NO</button></div>
   </div></div>
-  <div class="pt-secs">
-  <section class="wrap" id="sec-vivo" aria-labelledby="h-vivo"><h2 class="sec" id="h-vivo">SUBASTA EN VIVO</h2><p class="frase-drop">Drop #01 · Diciembre 2026. Un Drop es una subasta con fecha de cierre y pocas obras.</p>
-   <p class="sub">Tiempo para el próximo cierre. Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos.</p>${relojHTML()}<p><a class="btn b-rojo" href="#subasta">Ver la subasta en vivo</a></p></section>
-  <section class="wrap" id="sec-artistas" aria-labelledby="h-art"><h2 class="sec" id="h-art">ARTISTAS DESTACADOS</h2><p class="sub">Cada artista tiene su página: lo que está en subasta, lo que se vende a precio fijo y lo que solo se muestra.</p>
+  <div class="pt-rancho" id="pt-rancho">
+  <section class="pt-piso" id="sec-vivo" data-nivel="0" aria-labelledby="h-vivo"><div class="pt-pcard"><p class="pt-nivel">PLATABANDA · EN VIVO</p>
+   <h2 class="sec" id="h-vivo">SUBASTA EN VIVO</h2><p class="frase-drop">Drop #01 · Diciembre 2026. Un Drop es una subasta con fecha de cierre y pocas obras.</p>
+   <p class="sub">Tiempo para el próximo cierre. Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos.</p>${relojHTML()}<p class="row"><a class="btn b-rojo" href="#subasta">Ver la subasta en vivo</a><button type="button" class="btn b-line" data-nivel-ir="1">Bajar al rancho ↓</button></p></div></section>
+  <section class="pt-piso" id="sec-artistas" data-nivel="1" aria-labelledby="h-art"><div class="pt-pbg" aria-hidden="true"></div><div class="pt-pasa" aria-hidden="true"></div><div class="pt-pcard"><p class="pt-nivel">PISO 3</p>
+   <h2 class="sec" id="h-art">ARTISTAS DESTACADOS</h2><p class="sub">Cada artista tiene su página: lo que está en subasta, lo que se vende a precio fijo y lo que solo se muestra.<span class="pt-solo3d"> Sus obras cuelgan en la pared de este piso: toca una para ir a su página.</span></p>
    <div class="cards2">${PERFILES.map(a=>{const l=LOTS.find(x=>x.artist===a.n);return `<div class="card">${l?`<div class="gavera" style="--gc:${l.gc};margin-bottom:14px"><img src="${img(l)}" alt="${esc(l.title)}, de ${esc(l.artist)} (obra de ejemplo)" loading="lazy"></div>`:''}
     <h3>${esc(a.n)}</h3><p class="note" style="margin:4px 0">${esc(a.rol)}${a.ejemplo?' · perfil de ejemplo':''}</p><p>${esc(a.bio)}</p><a class="btn b-line" href="#artista-${a.slug}">Ver su página →</a></div>`;}).join('')}</div>
-   <p style="margin-top:14px"><a class="btn b-line" href="#artistas">Todos los artistas</a></p></section>
-  <section class="wrap" id="sec-fijo" aria-labelledby="h-fijo"><h2 class="sec" id="h-fijo">A PRECIO FIJO</h2><p class="sub">Obras que puedes comprar ya, sin subasta. Precios de ejemplo; pagas el precio y nada más.</p><div id="pt-fijo">${ptFijo()}</div></section>
-  <section class="wrap" id="sec-como" aria-labelledby="h-como"><h2 class="sec" id="h-como">CÓMO COMPRAR</h2><p class="sub">Cuatro pasos, sin letra pequeña.</p>
-   <div class="steps s4">${PASOS.map((s,i)=>`<div class="step"><b>${pad(i+1)}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div><p style="margin-top:16px"><a class="btn b-line" href="#como-comprar">Ver cómo comprar</a></p></section>
-  <section class="wrap" id="sec-proximo" aria-labelledby="h-prox"><h2 class="sec" id="h-prox">PRÓXIMO DROP</h2><div class="pt-2col">
-   <div><p class="sub">Fecha: <b style="color:var(--pap)">por anunciar</b>. Deja tus datos y te avisamos por WhatsApp cuando tenga fecha.</p><p class="note"><span class="tag t-rojo">PROTOTIPO</span> No escribas datos reales; no se guarda nada.</p></div>
+   <p style="margin-top:14px"><a class="btn b-line" href="#artistas">Todos los artistas</a></p></div></section>
+  <section class="pt-piso" id="sec-fijo" data-nivel="2" aria-labelledby="h-fijo"><div class="pt-pbg" aria-hidden="true"></div><div class="pt-pasa" aria-hidden="true"></div><div class="pt-pcard"><p class="pt-nivel">PISO 2</p>
+   <h2 class="sec" id="h-fijo">A PRECIO FIJO</h2><p class="sub">Obras que puedes comprar ya, sin subasta. Precios de ejemplo; pagas el precio y nada más.</p><div id="pt-fijo">${ptFijo()}</div></div></section>
+  <section class="pt-piso" id="sec-como" data-nivel="3" aria-labelledby="h-como"><div class="pt-pbg" aria-hidden="true"></div><div class="pt-pasa" aria-hidden="true"></div><div class="pt-pcard"><p class="pt-nivel">PISO 1</p>
+   <h2 class="sec" id="h-como">CÓMO COMPRAR</h2><p class="sub">Cuatro pasos, sin letra pequeña.</p>
+   <div class="steps s4">${PASOS.map((s,i)=>`<div class="step"><b>${pad(i+1)}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div><p style="margin-top:16px"><a class="btn b-line" href="#como-comprar">Ver cómo comprar</a></p></div></section>
+  <section class="pt-piso" id="sec-proximo" data-nivel="4" aria-labelledby="h-prox"><div class="pt-pbg" aria-hidden="true"></div><div class="pt-pasa" aria-hidden="true"></div><div class="pt-pcard"><p class="pt-nivel">PLANTA BAJA</p>
+   <h2 class="sec" id="h-prox">PRÓXIMO DROP</h2>
+   <p class="sub">Fecha: <b style="color:var(--pap)">por anunciar</b>. Deja tus datos y te avisamos por WhatsApp cuando tenga fecha.</p><p class="note"><span class="tag t-rojo">PROTOTIPO</span> No escribas datos reales; no se guarda nada.</p>
    <form id="pt-espera" onsubmit="return ptEspera(event)"><label class="f">Nombre<input name="n" required autocomplete="name"></label><label class="f">WhatsApp<input name="w" required inputmode="tel" placeholder="+58 4xx xxx xxxx" autocomplete="tel"></label>
     <label class="f">Ciudad<input name="c" required autocomplete="address-level2"></label><button class="btn b-rojo">Avísame por WhatsApp</button></form></div></section>
-  </div>`;}
+  </div>
+  <nav class="pt-niveles" id="pt-niveles" aria-label="Pisos del inicio">${[['PLATABANDA','Platabanda: subasta en vivo'],['P3','Piso 3: artistas destacados'],['P2','Piso 2: a precio fijo'],['P1','Piso 1: cómo comprar'],['PB','Planta baja: próximo Drop']].map(([c,n],i)=>`<button type="button" data-nivel-ir="${i}" aria-label="${n}"${i?'':' class="pt-nv-pl"'}><b>${c}</b><span class="nm">${n.split(': ')[1]}</span></button>`).join('')}</nav>`;}
 window.ptEspera=e=>{e.preventDefault();const f=e.target;WAIT.push({n:f.n.value.trim(),w:f.w.value.trim(),c:f.c.value.trim(),t:Date.now()});f.reset();
   toast('ESTÁS EN LA LISTA DEL PRÓXIMO DROP','Te avisamos por WhatsApp cuando tenga fecha.');return false;};
 
@@ -1406,31 +1471,54 @@ const portada=(()=>{
   const body=document.body,canvas=$('#pt-canvas'),panel=$('#pt-panel'),velo=$('#pt-velo');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,mqMovil=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
   const HG=Object.getOwnPropertyDescriptor(Document.prototype,'hidden'),oculto=()=>HG&&HG.get?HG.get.call(document):false;
+  let nivel=-1,arriba=null,fuera=null,dAct=0,firmaFijo='';
   let api=null,estado='nuevo',activa=false,visible=false,corriendo=null,raf=0,foco=0,lado='front',p=0,mood='tarde',simT=0,abiertos=-1,volverA=null;
   const el={};
   const mios=()=>LOTS.filter(l=>ME&&l.bids[0]&&l.bids[0].p===ME.p).map(l=>l.n);
   function medidas(){const h=$('header').offsetHeight,c=$('.cinta').offsetHeight,s=document.documentElement.style;s.setProperty('--hdr',h+'px');s.setProperty('--top0',(h+c)+'px');}
-  function bind(){el.stage=$('#pt-stage');el.vp=$('#pt-vp');el.hero=$('#app .pt-hero-copy');el.hint=$('#app .pt-hint');el.sub=$('#en-subasta');el.lis=[...document.querySelectorAll('#pt-tks .pt-li')];el.ctrl=$('#app .pt-ctrl');}
+  function bind(){el.stage=$('#pt-stage');el.vp=$('#pt-vp');el.hero=$('#app .pt-hero-copy');el.hint=$('#app .pt-hint');el.sub=$('#en-subasta');el.lis=[...document.querySelectorAll('#pt-tks .pt-li')];el.ctrl=$('#app .pt-ctrl');
+    el.rancho=$('#pt-rancho');el.secs=[...document.querySelectorAll('#pt-rancho .pt-piso')];el.pasas=el.secs.map(x=>x.querySelector('.pt-pasa')).filter(Boolean);
+    el.niv=[...document.querySelectorAll('#pt-niveles [data-nivel-ir]')];nivel=-1;arriba=null;fuera=null;}
   // mientras carga el 3D, los tickets se reparten en una fila (o 3×2 en celular) donde estarán las gaveras
   const fake=n=>innerWidth/innerHeight>=1.1?{x:(n-.5)/6,y:.7,visible:true}:{x:((n-1)%3+.5)/3,y:n<=3?.5:.73,visible:true};
   function tope(){return Math.max(1,(el.stage.offsetHeight-innerHeight)*.78);}
   // Un cuadro: primero todas las lecturas de layout y después todas las escrituras (sin layouts forzados en medio).
-  let pSon=-1;
+  let pSon=-1,gavOn=null;
+  /* El rancho por dentro: debajo de la platabanda el inicio sigue bajando por los pisos (P3, P2, P1, PB).
+     Cada piso es una <section class="pt-piso"> con un tramo vacío (.pt-pasa) y su tarjeta. Mientras el tramo cruza la mitad
+     de la pantalla, la cámara baja un piso (atraviesa la losa); mientras pasa la tarjeta, se queda en el cuarto.
+     d = suma de lo recorrido en cada tramo: 0 azotea · 1 P3 · 2 P2 · 3 P1 · 4 PB (api.setDescenso). */
+  function descenso(){const vh=innerHeight;let d=0;
+    for(const ps of el.pasas){const r=ps.getBoundingClientRect();d+=Math.min(1,Math.max(0,(vh*.5-r.top)/Math.max(1,r.height)));}return d;}
+  // indicador de piso y clases de la vista (lee el layout una vez; escribe solo si algo cambió)
+  function niveles(wr,rr){const vh=innerHeight,d=el.pasas.length?descenso():0;
+    const n=Math.min(4,Math.round(d)),ar=-wr.top<vh*.6,fu=!(wr.top<vh&&rr.bottom>0);
+    if(n!==nivel){nivel=n;el.niv.forEach((b,i)=>i===n?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));}
+    if(ar!==arriba){arriba=ar;body.classList.toggle('pt-arriba',ar);}
+    if(fu!==fuera){fuera=fu;body.classList.toggle('pt-fuera',fu);}
+    return d;}
   function frame(){
-    if(!activa||!el.stage||estado==='no3d')return;
-    const wr=el.stage.getBoundingClientRect(),vr=el.vp.getBoundingClientRect(),vh=innerHeight,top=tope();
+    if(!activa||!el.stage)return;
+    const wr=el.stage.getBoundingClientRect(),rr=el.rancho?el.rancho.getBoundingClientRect():wr;
+    dAct=niveles(wr,rr);
+    if(estado==='no3d')return;
+    const vr=el.vp.getBoundingClientRect(),vh=innerHeight,top=tope();
     const cw=api?canvas.clientWidth||document.documentElement.clientWidth:document.documentElement.clientWidth,ch=api?canvas.clientHeight||vh:vh;
     const med=el.lis.map(li=>[li.offsetWidth,li.offsetHeight]),ctrlTop=el.ctrl?el.ctrl.offsetTop:vh-60;
     if(!foco)p=Math.min(1,Math.max(0,-wr.top/top));
-    const vis=wr.bottom>0&&wr.top<vh;
-    const ty=vr.top<0?vr.top:0,cr={left:0,top:api?ty:0,width:cw,height:ch};
+    // el canvas se queda fijo desde la platabanda hasta la planta baja; al terminar el rancho sube con la página
+    const vis=rr.bottom>0&&wr.top<vh;
+    const ty=rr.bottom<vh?Math.round(rr.bottom-vh):0,cr={left:0,top:api?ty:0,width:cw,height:ch};
     const tr=ty?`translateY(${ty}px)`:'';if(canvas.style.transform!==tr)canvas.style.transform=tr;
     if(canvas.classList.contains('fuera')===vis)canvas.classList.toggle('fuera',!vis);
-    if(api&&!foco)api.setProgress(p);
+    if(api&&!foco){api.setProgress(p);api.setDescenso(dAct);}
     if(Math.abs(p-pSon)>.004){pSon=p;sonido.progreso(p);}
-    const ho=Math.max(0,1-p*2.4),to=Math.min(1,Math.max(0,(p-.55)/.3));
+    // los tickets de las gaveras se apagan cuando la platabanda se va hacia arriba y al bajar a los pisos
+    const ho=Math.max(0,1-p*2.4),to=Math.min(1,Math.max(0,(p-.55)/.3))*Math.min(1,Math.max(0,1+vr.top/(vh*.25)))*(dAct>.02?0:1);
     el.hero.style.opacity=ho;el.hero.classList.toggle('apagado',ho<.3);if(el.hint)el.hint.style.opacity=ho;
     el.sub.style.opacity=foco?0:to;el.sub.classList.toggle('apagado',to<.5||!!foco);
+    // celular: el indicador de piso taparía el borde de las gaveras 3 y 6; se esconde mientras están los tickets
+    const gav=cw/ch<1.1&&to>.5&&!foco;if(gav!==gavOn){gavOn=gav;body.classList.toggle('pt-gav',gav);}
     // Celular (3×2): un ticket debajo de cada gavera taparía la fila de abajo, así que van en un muelle 3×2
     // al pie de la escena, en el mismo orden que las gaveras. En pantallas anchas, cada ticket bajo su gavera.
     const angosto=cw/ch<1.1,hMax=Math.max(...med.map(m=>m[1]),0),gap=6,dockTop=ctrlTop-10-2*hMax-gap;
@@ -1453,13 +1541,44 @@ const portada=(()=>{
       await Promise.race([Promise.all(['400 40px Anton','700 20px "JetBrains Mono"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]);
       const lots=await Promise.all(LOTS.map(async l=>{const im=new Image();im.src=pint(l.style,firmaLote(l),1536);await im.decode();return{n:l.n,front:im,back:reversoObra(l),color:l.gc};}));
       const {createPortada}=await import('./3d/portada3d.js');
-      api=await createPortada(canvas,{lots,onSelect:n=>abrir(n),onArtClick:()=>voltear(),onBackground:()=>cerrar()});
+      api=await createPortada(canvas,{lots,onSelect:n=>abrir(n),onArtClick:()=>voltear(),onBackground:()=>cerrar(),
+        pisos:arte(),onPisoSelect:(piso,id)=>{if(activa&&!foco&&typeof id==='string'&&id)location.hash=id;}});
+      firmaFijo=fijoItems().map(o=>o.h).join();encuadre();
       estado='listo';body.classList.add('pt-con3d');requestAnimationFrame(()=>canvas.classList.add('listo'));
       api.setMood(mood);api.setLeading(mios());corriendo=null;
       if(activa){api.resize();frame();}
       sync();
     }catch(err){console.warn('Portada 3D no disponible; se muestra el plan B.',err);planB();}
   }
+  // obras que cuelgan en los pisos: una por artista en P3 (toca → su página), las de precio fijo en P2, afiches en PB.
+  // P1 lleva las 4 hojas de los pasos que dibuja el motor (el texto de los pasos está en el HTML).
+  function arte(){
+    const p3=PERFILES.map((a,i)=>{const l=LOTS.find(x=>x.artist===a.n),o=l?null:OBRAS().find(x=>x.autor===a.n);
+      return (l||o)&&{img:l?img(l):imgObra(o),h:[.72,.64,.6,.56][i%4],id:'artista-'+a.slug};}).filter(Boolean);
+    return {p3,p2:fijoArte(),pb:[{img:afiche(),h:.64}]};} // el afiche es decorado: sin id, tocarlo no navega
+  const fijoArte=()=>fijoItems().map((o,i)=>({img:o.src,h:[.56,.48,.62,.5,.58,.46][i%6],id:o.h.slice(1)}));
+  // afiche pegado en la pared de la planta baja (decorado: la información real está en el HTML)
+  function afiche(){const c=document.createElement('canvas');c.width=600;c.height=848;const x=c.getContext('2d');
+    x.fillStyle='#EAE5DC';x.fillRect(0,0,600,848);
+    for(let i=0;i<2600;i++){x.fillStyle=`rgba(90,70,50,${Math.random()*.07})`;x.fillRect(Math.random()*600,Math.random()*848,2,2);}
+    x.fillStyle='#D62828';x.fillRect(0,0,600,250);x.fillStyle='#0B0B0B';x.fillRect(0,250,600,14);
+    x.textAlign='center';x.fillStyle='#EAE5DC';x.font='400 120px Anton,Impact,sans-serif';x.fillText('PRÓXIMO',300,150);x.font='400 74px Anton,Impact,sans-serif';x.fillText('DROP',300,228);
+    x.fillStyle='#0B0B0B';x.font='400 150px Anton,Impact,sans-serif';x.fillText('#02',300,450);
+    x.font='700 32px "JetBrains Mono",monospace';x.fillText('FECHA POR ANUNCIAR',300,530);
+    x.fillStyle='#9E3B2B';x.font='700 26px "JetBrains Mono",monospace';x.fillText('ARTE VENEZOLANO · SUBASTA',300,600);
+    x.fillStyle='#0B0B0B';x.fillRect(60,690,480,4);x.font='400 64px Anton,Impact,sans-serif';x.fillText(M_UP,300,790);
+    return c;}
+  // en escritorio la tarjeta va a la izquierda y el cuarto se corre a la derecha para no quedar tapado
+  function encuadre(){if(!api)return;const c=$('#app .pt-piso .pt-pcard'),ancho=innerWidth>760&&innerWidth/innerHeight>=1.1;
+    if(!ancho||!c){api.setEncuadre({});return;}
+    const r=c.getBoundingClientRect();api.setEncuadre({x:Math.min(.24,Math.max(0,(r.right+8)/innerWidth/2)),y:0});}
+  // salta a un piso: el tramo de bajada queda recorrido y la tarjeta del piso empieza a media pantalla
+  function irNivel(i,inst){if(!el.stage)return;const b=inst||reduce?'auto':'smooth';
+    if(!i)return irSubasta(inst);
+    const s=el.secs.find(x=>+x.dataset.nivel===i);if(!s)return;const ps=s.querySelector('.pt-pasa');
+    const y=ps?scrollY+ps.getBoundingClientRect().bottom-innerHeight*.5+2:scrollY+s.getBoundingClientRect().top;
+    scrollTo({top:Math.max(0,y),behavior:b});
+    const h=s.querySelector('h2');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}
   function irSubasta(inst){if(!el.stage)return;const b=inst||reduce?'auto':'smooth';
     if(estado==='no3d')return el.sub.scrollIntoView({behavior:b});
     scrollTo({top:scrollY+el.stage.getBoundingClientRect().top+tope()+4,behavior:b});}
@@ -1490,7 +1609,7 @@ const portada=(()=>{
     if(im){im.src=lado==='back'?reversoURL(l):img(l);im.alt=l.title+', de '+l.artist+(lado==='back'?': reverso con el certificado':': frente de la obra');}
     panel.querySelectorAll('[data-pt="frente"],[data-pt="reverso"]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.pt==='reverso')===(lado==='back'))));}
   function abrir(n){const l=LOTS.find(x=>x.n===n);if(!l||!activa)return;
-    if(api&&(!visible||p<.98)){irSubasta(true);frame();}
+    if(api&&(!visible||p<.98||dAct>.02)){irSubasta(true);frame();}
     if(foco&&api)api.release();
     if(!foco)volverA=document.activeElement;
     foco=n;lado='front';panelHTML(l);panel.classList.add('on');panel.classList.toggle('sin3d',!api);velo.classList.toggle('on',!api);
@@ -1514,6 +1633,7 @@ const portada=(()=>{
     if(foco){const l=LOTS.find(x=>x.n===foco),d=$('#pt-din'),i=$('#pt-bid');if(d)d.innerHTML=dinamico(l);
       if(i){const mn=minNext(l);i.min=mn;i.step=incremento(actual(l));if(+i.value<mn)i.value=mn;$('#pt-inp').style.display=l.end>Date.now()?'':'none';}}
     [['#pt-pronto',ptPronto],['#pt-fijo',ptFijo],['#pt-archivo',ptArchivo]].forEach(([s,f])=>{const e=$(s);if(e)e.innerHTML=f();});
+    if(api){const ff=fijoItems().map(o=>o.h).join();if(ff!==firmaFijo){firmaFijo=ff;api.setPisoContenido('p2',fijoArte());}}
     if(estado!=='no3d')frame();}
   function zamuros(n){if(!api)return;api.setLeading(mios());if(n)api.bidOn(n);}
   // cada segundo: si cerró un lote, se refresca la portada
@@ -1536,26 +1656,26 @@ const portada=(()=>{
   function pintarCtrl(){const lz=$('#app [data-pt="luz"]'),sn=$('#app [data-pt="sonido"]');
     if(lz){lz.textContent='LUZ · '+mood.toUpperCase();lz.setAttribute('aria-pressed',String(mood==='noche'));lz.setAttribute('aria-label','Luz de '+mood+'. Cambiar a '+(mood==='tarde'?'noche':'tarde'));}
     if(sn){sn.textContent='SONIDO · '+(sonido.on()?'SÍ':'NO');sn.setAttribute('aria-pressed',String(sonido.on()));}}
-  $('#app').addEventListener('click',e=>{if(!activa)return;const b=e.target.closest('[data-abrir],[data-pt]');if(!b)return;
-    if(b.dataset.abrir)return abrir(+b.dataset.abrir);const k=b.dataset.pt;
+  $('#app').addEventListener('click',e=>{if(!activa)return;const b=e.target.closest('[data-abrir],[data-pt],[data-nivel-ir]');if(!b)return;
+    if(b.dataset.abrir)return abrir(+b.dataset.abrir);if(b.dataset.nivelIr)return irNivel(+b.dataset.nivelIr);const k=b.dataset.pt;
     if(k==='subasta')irSubasta();
     else if(k==='luz'){mood=mood==='tarde'?'noche':'tarde';if(api)api.setMood(mood);pintarCtrl();}
     else if(k==='sonido'){sonido.poner(!sonido.on());pintarCtrl();}});
   // con teclado, al llegar a un ticket la cámara baja a las gaveras
-  $('#app').addEventListener('focusin',e=>{if(activa&&!foco&&estado!=='no3d'&&e.target.closest('.pt-tk')&&p<.95)irSubasta(true);});
+  $('#app').addEventListener('focusin',e=>{if(activa&&!foco&&estado!=='no3d'&&e.target.closest('.pt-tk')&&(p<.95||dAct>.02))irSubasta(true);});
   addEventListener('scroll',()=>{if(activa&&!corriendo)frame();},{passive:true});
-  addEventListener('resize',()=>{if(!activa)return;medidas();frame();});
+  addEventListener('resize',()=>{if(!activa)return;medidas();encuadre();frame();});
   document.addEventListener('visibilitychange',()=>{sync();sonido.tab(oculto());});
   // La llama render() después de pintar cada vista.
   function vista(on,h){const antes=activa;activa=on;body.classList.toggle('v-portada',on);
-    if(!on){if(antes){cerrar(true);sonido.poner(false);clearTimeout(simT);simT=0;canvas.style.transform='';visible=false;}sync();return;}
+    if(!on){body.classList.remove('pt-arriba','pt-fuera');if(antes){cerrar(true);sonido.poner(false);clearTimeout(simT);simT=0;canvas.style.transform='';visible=false;}sync();return;}
     bind();medidas();
     if(estado==='nuevo'){if(puede3D())cargar();else planB();}
     pintarCtrl();abiertos=-1;tic();simular();
-    requestAnimationFrame(()=>{if(!activa)return;medidas();if(h==='lotes')irSubasta(true);frame();if(api){api.resize();api.setLeading(mios());}sync();});}
+    requestAnimationFrame(()=>{if(!activa)return;medidas();if(h==='lotes')irSubasta(true);frame();if(api){api.resize();api.setLeading(mios());encuadre();}sync();});}
   return{vista,actualizar,zamuros,tic,cerrar:()=>cerrar(),activa:()=>activa,
     // solo para pruebas automáticas (herramientas/ y scripts de prueba)
-    _prueba:{api:()=>api,estado:()=>estado,foco:()=>foco,lado:()=>lado,p:()=>p,corriendo:()=>corriendo,mood:()=>mood,pujaSimulada}};
+    _prueba:{api:()=>api,estado:()=>estado,foco:()=>foco,lado:()=>lado,p:()=>p,d:()=>dAct,nivel:()=>nivel,irNivel,corriendo:()=>corriendo,mood:()=>mood,pujaSimulada}};
 })();
 
 /* ================= Router (hash simple) ================= */
