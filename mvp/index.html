@@ -74,25 +74,50 @@ button{cursor:pointer}
 
 <style>
 header{position:sticky;top:0;z-index:20;background:rgba(11,11,11,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-.bar{display:flex;align-items:center;gap:14px;padding:12px max(4vw,16px);max-width:1440px;margin:0 auto;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--pap)}
+/* Escritorio: marca a la izquierda; arriba a la derecha la zona de cuenta (Vende tu obra, Verificar, Mi cuenta, ES/EN);
+   debajo, el menú principal en línea. Celular y tableta (<=1100px): botón "Menú" que abre un cajón. */
+.bar{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"brand util" "brand nav";column-gap:20px;align-items:center;padding:4px max(4vw,16px);max-width:1440px;margin:0 auto}
+.brand{grid-area:brand;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--pap);min-height:44px}
 .brand svg{width:34px;height:34px;fill:var(--pap)}
 .brand b{font-size:1.6rem;line-height:1}
 .brand small{display:block;font-size:.62rem;color:var(--mut);letter-spacing:.06em}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav a{color:var(--mut);text-decoration:none;font-size:.86rem;padding:8px 9px;border-radius:8px;white-space:nowrap}
-nav a{flex:none}
-@media (max-width:1340px){nav a{padding:8px 6px;font-size:.84rem}.live{display:none}}
+.menu{display:contents}
+.menu-btn,.bar>.sp{display:none}
+header nav{grid-area:nav;justify-self:end;display:flex;gap:2px;flex-wrap:wrap}
+header nav a,.util a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--mut);text-decoration:none;font-size:.86rem;padding:6px 9px;border-radius:8px;white-space:nowrap;flex:none}
+header nav a:hover,header nav a.on,.util a:hover,.util a.on{color:var(--pap);background:rgba(234,229,220,.08)}
+.util{grid-area:util;justify-self:end;display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.util a{font-size:.78rem}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--rojo);animation:pulse 1.6s infinite;flex:none}
+.nav-dot[hidden]{display:none}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @media (max-width:1380px){.brand small{display:none}}
-@media (max-width:1100px){nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap}}
-nav a:hover,nav a.on{color:var(--pap);background:rgba(234,229,220,.08)}
 .sp{flex:1}
-.live{display:flex;align-items:center;gap:8px;border:1px solid rgba(214,40,40,.6);padding:6px 10px;border-radius:8px;font-size:.8rem}
+.live{display:flex;align-items:center;gap:8px;border:1px solid rgba(214,40,40,.6);padding:6px 10px;border-radius:8px;font-size:.78rem;min-height:36px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--rojo);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.35;transform:scale(1.3)}}
-.paleta{border:1px solid var(--line);background:transparent;color:var(--pap);padding:7px 11px;border-radius:8px;font-size:.8rem}
+.paleta{border:1px solid var(--line);background:transparent;color:var(--pap);padding:7px 11px;border-radius:8px;font-size:.78rem;min-height:44px}
 .paleta.ok{border-color:var(--cian);color:var(--cian)}
-@media (max-width:480px){.live{display:none}} /* en celular el reloj grande ya está en cada vista; así el header cabe en dos filas */
+.idioma{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.idioma button{min-height:44px;min-width:44px;background:transparent;border:0;color:var(--mut);font:700 .74rem "JetBrains Mono",monospace;padding:0 8px}
+.idioma button[aria-pressed="true"]{background:var(--pap);color:var(--asf)}
+@media (max-width:1100px){
+ .bar{display:flex;gap:10px;padding:8px max(4vw,16px)}
+ .bar>.sp{display:block}
+ .menu-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--pap);font:700 .8rem "JetBrains Mono",monospace;letter-spacing:.06em}
+ .menu-btn[aria-expanded="true"]{background:var(--pap);color:var(--asf)}
+ .menu{display:none;position:fixed;right:0;top:var(--mtop,100px);bottom:0;width:min(380px,100vw);background:var(--asf2);border-left:1px solid var(--line);overflow:auto;overscroll-behavior:contain;padding:14px 16px 40px;flex-direction:column;gap:16px;box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+ .menu.abierto{display:flex}
+ header nav{flex-direction:column;justify-self:auto}
+ header nav a{font-size:1.05rem;padding:8px 10px}
+ .util{flex-direction:column;align-items:stretch;justify-self:auto;border-top:1px solid var(--line);padding-top:14px}
+ .util a{font-size:.95rem}
+ .util .live{align-self:flex-start}
+ .idioma{align-self:flex-start}
+ /* con el cajón abierto: el header deja de ser bloque de contención (backdrop-filter) y se esconden los botones flotantes */
+ body.menu-on header{backdrop-filter:none;background:var(--asf)}
+ body.menu-on .pt-wa,body.menu-on .pb-ascensor{display:none!important}
+}
 </style>
 <style>
 /* Cinta de precaución: avisa que es un prototipo */
@@ -193,6 +218,8 @@ body.no3d .pb-piso.pb-calle{padding-bottom:110px}
 .pb-sub{font:700 11px/1.2 "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:#5b544b;border-top:1.5px dashed rgba(26,23,20,.35);padding-top:10px}
 .pb-lot button.pb-buy{display:inline-flex;align-items:center;min-height:44px;background:none;border:0;padding:0;color:var(--ladr);font:700 12px/1 "JetBrains Mono",monospace}
 .pb-lot button.pb-buy:hover{text-decoration:underline}
+.pb-tk a.pb-art{display:inline-flex;align-items:center;min-height:44px;color:var(--ladr);font:700 12px/1 "JetBrains Mono",monospace;text-decoration:none}
+.pb-tk a.pb-art:hover{text-decoration:underline}
 </style>
 <style>
 /* ===== Portada: la platabanda en 3D (mvp/3d/portada3d.js). Todo el texto es HTML; el 3D va detrás. ===== */
@@ -242,7 +269,7 @@ body.v-portada footer{background:var(--asf);margin-top:0}
 @media (max-width:760px){.pt-hero{padding-top:calc(var(--top0,100px) + 10px)}.pt-hero-copy h1{font-size:28px;margin:8px 0}.pt-hero-copy .lead{font-size:14px;line-height:1.4}
  .pt-hero-copy .clockbig{margin:10px 0;gap:6px}.pt-hero-copy .clockbig div{min-width:0;flex:1;padding:6px}.pt-hero-copy .clockbig b{font-size:1.5rem}.pt-hero-copy .b-line{display:none}
  .pt-hero-copy .pb-nota{font-size:10.5px;margin-top:8px}.pt-marca{font-size:18px;margin-top:10px}.pt-hint{bottom:72px}}
-/* celular con 3D: la tarjeta del inicio se acorta para que se vean las gaveras detrás (el texto largo está en Cómo funciona) */
+/* celular con 3D: la tarjeta del inicio se acorta para que se vean las gaveras detrás (el texto largo está en Cómo comprar) */
 @media (max-width:760px){body:not(.pt-no3d) .pt-hero-copy .lead,body:not(.pt-no3d) .pt-marca{display:none}}
 #pt-panel .book li:first-child{color:var(--pap)}
 .pt-ctrl{position:absolute;right:max(2vw,12px);bottom:14px;display:flex;gap:8px;pointer-events:auto;z-index:2}
@@ -356,12 +383,19 @@ body.pt-foco .pt-wa{display:none}
     <svg viewBox="0 0 64 64" aria-hidden="true" data-marca="zamuro"></svg>
     <span><b class="disp" data-marca="nombre"></b><small class="mono" data-marca="tagline"></small></span>
   </a>
-  <nav aria-label="Secciones">
-    <a href="#inicio">Drop #01</a><a href="#artistas">Artistas</a><a href="#como-funciona">Cómo funciona</a><a href="#encargos">Encargos</a><a href="#la-guaira">10% La Guaira</a><a href="#verificar">Verificar</a><a href="#artistas-postular">Para artistas</a>
-  </nav>
   <span class="sp"></span>
-  <span class="live mono" title="Tiempo para el próximo cierre"><span class="dot"></span><span id="gclock">--</span></span>
-  <button class="paleta mono" id="paletaBtn" onclick="openRegister()">REGISTRARME</button>
+  <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menuPanel"><span id="menuLbl">MENÚ</span><span class="nav-dot" id="menuDot" hidden aria-hidden="true"></span></button>
+  <div class="menu" id="menuPanel">
+   <nav aria-label="Secciones">
+    <a href="#inicio">Inicio</a><a href="#subasta">Subasta en vivo<span class="nav-dot" id="navDot" hidden><span class="sr">(hay una subasta activa)</span></span></a><a href="#obras">Obras</a><a href="#artistas">Artistas</a><a href="#encargos">Encargos</a><a href="#como-comprar">Cómo comprar</a><a href="#donaciones">Donaciones</a>
+   </nav>
+   <div class="util" role="group" aria-label="Cuenta y otras páginas">
+    <span class="live mono" title="Tiempo para el próximo cierre"><span class="dot"></span><span id="gclock">--</span></span>
+    <a href="#vende-tu-obra">Vende tu obra</a><a href="#verificar">Verificar certificado</a>
+    <button type="button" class="paleta mono" id="paletaBtn" data-cuenta onclick="openRegister()">MI CUENTA / REGISTRARME</button>
+    <span class="idioma" role="group" aria-label="Idioma"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span>
+   </div>
+  </div>
 </div></header>
 
 <main id="app"></main>
@@ -370,8 +404,18 @@ body.pt-foco .pt-wa{display:none}
 <style>
 footer{border-top:1px solid var(--line);margin-top:70px;padding:26px 0 40px;color:var(--mut);font-size:.82rem}
 footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+.pie-nav{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;width:100%;border-bottom:1px solid var(--line);padding-bottom:14px}
+.pie-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--pap);text-decoration:none;border-radius:8px}
+.pie-nav a:hover{background:rgba(234,229,220,.08)}
+@media (max-width:760px){footer{padding-bottom:90px}}
 </style>
 <footer><div class="wrap">
+  <nav class="pie-nav" aria-label="Pie de página">
+   <a href="#vende-tu-obra">Vende tu obra</a><a href="#verificar">Verificar certificado</a>
+   <button type="button" class="paleta mono" data-cuenta onclick="openRegister()">MI CUENTA / REGISTRARME</button>
+   <span class="idioma" role="group" aria-label="Idioma"><button type="button" data-lang="es" aria-pressed="true">ES</button><button type="button" data-lang="en" aria-pressed="false">EN</button></span>
+   <a href="#encargos">Encargos</a><a href="#donaciones">Donaciones</a><a href="#como-comprar">Cómo comprar</a>
+  </nav>
   <span class="mono"><span data-marca="nombre"></span> · RESPALDO TECNOLÓGICO: F&amp;V AI GROUP</span>
   <span>Prototipo con datos de ejemplo: obras, pujas, postores y pagos son simulados. Nada se guarda.</span>
 </div></footer>
@@ -480,11 +524,53 @@ td.n,th.n{text-align:right;white-space:nowrap;font-family:"JetBrains Mono",monos
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .seg button{background:transparent;border:1px solid var(--line);color:var(--pap);padding:9px 12px;border-radius:8px;font-size:.85rem;min-height:44px}
 .seg button.on{background:var(--pap);color:var(--asf);border-color:var(--pap)}
-select.st{background:var(--asf);color:var(--pap);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:.8rem}
+select.st{background:var(--asf);color:var(--pap);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:.8rem;min-height:44px}
 .calc{display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .out{background:var(--pap);color:var(--asf);border-radius:8px;padding:20px;font-family:"JetBrains Mono",monospace}
 .out .big{font-family:Anton,Impact,sans-serif}
 @media (max-width:820px){.kpis{grid-template-columns:1fr 1fr}.calc{grid-template-columns:1fr}}
+h1.sec{font:400 clamp(2rem,4.4vw,3.2rem)/1.02 Anton,Impact,sans-serif;letter-spacing:.02em;margin:34px 0 6px}
+.frase-drop{font-size:1.15rem;color:var(--pap);margin:0 0 6px;font-weight:600}
+.volver{display:inline-flex;align-items:center;min-height:44px;color:var(--mut)}
+/* filtros de Obras */
+.filtros{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--asf2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0 14px}
+.filtros .f{margin:0}
+.filtros .btn{min-height:44px}
+@media (max-width:1000px){.filtros{grid-template-columns:repeat(2,minmax(0,1fr))}.filtros .btn{grid-column:1/-1;justify-content:center}}
+@media (max-width:480px){.filtros{grid-template-columns:1fr}}
+.ob-card{display:flex;flex-direction:column;gap:8px}
+.ob-card .gavera{margin-bottom:6px}
+.ob-card h3 a{color:inherit;text-decoration:none}
+.ob-card h3 a:hover{text-decoration:underline}
+.ob-card .row{margin-top:auto}
+.ob-card .btn{padding:10px 14px;font-size:.88rem}
+.chk-in{min-height:44px;align-items:center;margin:0}
+/* Vende tu obra */
+fieldset.paso{border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin:0 0 16px;background:var(--asf2)}
+fieldset.paso legend{font:400 1.35rem/1 Anton,Impact,sans-serif;letter-spacing:.03em;padding:0 8px}
+fieldset.paso[disabled]{opacity:.55}
+.f textarea{background:var(--asf);border:1px solid var(--line);color:var(--pap);border-radius:8px;padding:11px;font:16px/1.4 "Space Grotesk",sans-serif;min-height:80px}
+.f input[type=file]{padding:9px}
+.f input[type=color]{padding:4px;height:44px;width:100%}
+.f[hidden],p[hidden]{display:none}
+.radios{display:grid;gap:4px}
+.radios label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:.92rem;cursor:pointer}
+.radios input{width:20px;height:20px;flex:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.g2,.g3{grid-template-columns:1fr}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.tabs [role=tab]{min-height:44px;padding:0 14px;border:1px solid var(--line);background:transparent;color:var(--pap);border-radius:8px;font-weight:600}
+.tabs [role=tab][aria-selected="true"]{background:var(--pap);color:var(--asf);border-color:var(--pap)}
+.reparto-vivo{background:var(--pap);color:var(--asf);border-radius:8px;padding:18px;font-size:clamp(1.05rem,2vw,1.3rem);line-height:1.45;margin:10px 0}
+.reparto-vivo b{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.02em;font-size:1.15em}
+.err{color:#ff8a8a;font-weight:700;font-size:.88rem;margin:4px 0 0}
+details.ayuda,details.faq{background:var(--asf2);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+details.ayuda>summary,details.faq>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:8px 14px;font-weight:700}
+details.ayuda>div,details.faq>p{padding:0 14px 14px;margin:0}
+details.faq>p{color:var(--mut)}
+.linea-enc{font:700 1.05rem "JetBrains Mono",monospace;margin:.2em 0 .5em}
+.prox{color:var(--mut);font-style:normal}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 
@@ -504,8 +590,9 @@ document.querySelectorAll('[data-marca]').forEach(el=>{const k=el.dataset.marca;
 document.getElementById('marcaLink').setAttribute('aria-label',M.nombre+', inicio');
 
 /* ================= Reglas de negocio (supuestos editables) ================= */
-const R={artista:.55, plataforma:.35, guaira:.10, antiSnipingMin:2, extensionMin:2, horasPago:48, escalonadoMin:2};
-// Reparto aprobado 2026-12-09: de cada $100 del precio, $55 artista, $35 Platabanda, $10 La Guaira. Sin cargos extra al comprador.
+const R={artista:.45, plataforma:.45, guaira:.10, antiSnipingMin:2, extensionMin:2, horasPago:48, escalonadoMin:2};
+// Reparto aprobado 2026-12-11 (45/45/10): de cada venta, 45% al artista, 45% a la plataforma y 10% a donaciones
+// (programa actual: La Guaira). Sin cargos extra al comprador. La clave "guaira" se mantiene por compatibilidad: es el 10% de donaciones.
 function incremento(v){ return v<500?25 : v<1000?50 : 100; } // incremento mínimo por tramo
 
 /* ================= Pinturas (estilos del concepto 3D, en 2D) ================= */
@@ -612,7 +699,9 @@ let WAIT=[]; // lista de espera del próximo Drop (solo en memoria)
 /* ================= Utilidades ================= */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const usd=v=>'$'+Math.round(v).toLocaleString('en-US');
+// Precios: "US$1.000" (punto de miles, sin decimales). El separador va a mano: toLocaleString('es-VE') no es igual en todos los navegadores.
+const miles=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const usd=v=>{const r=Math.round(+v||0);return (r<0?'-':'')+'US$'+miles(Math.abs(r));};
 const pad=n=>String(n).padStart(2,'0');
 const lead=l=>l.bids.length?l.bids[0].v:0;
 const actual=l=>lead(l)||l.base;
@@ -623,7 +712,24 @@ let tt;function toast(m,sub){$('#tcode').textContent='#TX-'+Math.floor(1000+Math
 function modal(h){$('#modal').innerHTML=h;$('#ov').classList.add('on');const f=$('#modal').querySelector('input,button');f&&f.focus();}
 function closeModal(){$('#ov').classList.remove('on');}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeModal();});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#ov').classList.contains('on'))closeModal();else portada.cerrar();});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#ov').classList.contains('on'))closeModal();else if(menuAbierto())menu(false,true);else portada.cerrar();});
+/* ================= Menú en celular: botón "Menú" que abre un cajón ================= */
+const menuBtn=$('#menuBtn'),menuPanel=$('#menuPanel'),mqMenu=matchMedia('(max-width:1100px)');
+function menuAbierto(){return menuBtn.getAttribute('aria-expanded')==='true';}
+function menu(abrir,devolverFoco){abrir=!!abrir&&mqMenu.matches;
+  if(abrir)menuPanel.style.setProperty('--mtop',Math.max(0,$('header').getBoundingClientRect().bottom)+'px');
+  menuBtn.setAttribute('aria-expanded',String(abrir));$('#menuLbl').textContent=abrir?'CERRAR ✕':'MENÚ';
+  menuPanel.classList.toggle('abierto',abrir);document.body.classList.toggle('menu-on',abrir);
+  if(abrir){const a=menuPanel.querySelector('a');a&&a.focus();}else if(devolverFoco)menuBtn.focus();}
+menuBtn.addEventListener('click',()=>menu(!menuAbierto()));
+menuPanel.addEventListener('click',e=>{if(e.target.closest('a'))menu(false);});
+document.addEventListener('click',e=>{if(menuAbierto()&&!e.target.closest('#menuPanel,#menuBtn'))menu(false);});
+(mqMenu.addEventListener?mqMenu.addEventListener('change',()=>menu(false)):mqMenu.addListener(()=>menu(false)));
+/* Idioma: por ahora solo español */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;
+  if(b.dataset.lang==='en')toast('ENGLISH VERSION COMING SOON','Traducción próximamente.');});
+/* Botón de cuenta (header y pie): REGISTRARME o el número de postor */
+function pintarCuenta(){document.querySelectorAll('[data-cuenta]').forEach(b=>{b.textContent=ME?'POSTOR #'+pad(ME.p):'MI CUENTA / REGISTRARME';b.classList.toggle('ok',!!ME);});}
 function guairaSplit(h){ // cómo se reparte un precio (martillo o precio fijo)
   return{comprador:h,artista:h*R.artista,guaira:h*R.guaira,plat:h*R.plataforma};
 }
@@ -640,7 +746,7 @@ window.openRegister=function(after){
   <label class="chk"><input type="checkbox" required> <span>Acepto las reglas: si gano, pago en ${R.horasPago} h a ${esc(M.nombre)}, que guarda el dinero hasta la entrega. Si no pago, el lote pasa al segundo postor.</span></label>
   <div class="row"><button class="btn b-rojo">Recibir mi paleta</button><button type="button" class="btn b-line" onclick="closeModal()">Cancelar</button></div></form></div>`);
   $('#regf').onsubmit=e=>{e.preventDefault();ME={p:16+Math.floor(Math.random()*70),n:e.target.n.value.trim(),c:e.target.c.value};
-    $('#paletaBtn').textContent='POSTOR #'+pad(ME.p);$('#paletaBtn').classList.add('ok');closeModal();toast('PALETA ASIGNADA: POSTOR #'+pad(ME.p),'Ya puedes pujar en cualquier lote del Drop #01.');if(typeof after==='function')after();};
+    pintarCuenta();closeModal();toast('PALETA ASIGNADA: POSTOR #'+pad(ME.p),'Ya puedes pujar en cualquier lote del Drop #01.');if(typeof after==='function')after();};
 };
 
 /* ================= Pujas ================= */
@@ -669,7 +775,7 @@ function lotCard(l){const t=l.end-Date.now();
   <div class="t3"><span><span style="font-size:.65rem;opacity:.7">${l.bids.length?'PUJA ACTUAL':'PRECIO BASE'}</span><br><span class="amt">${usd(actual(l))}</span></span>
   <span style="text-align:right;font-size:.7rem">${l.bids.length} pujas<br><b data-cd="${l.n}">${fmt(t)}</b></span></div></div></button>`;}
 
-/* Artistas (#artistas) = recorrido por la casa: platabanda → P3 Sans → P2 Cuarzo → P1 Invitados → pie de calle.
+/* Casa de los artistas (#casa; se llega desde #artistas) = recorrido por la casa: platabanda → P3 Sans → P2 Cuarzo → P1 Invitados → pie de calle.
    Cada piso es un artista y su portafolio. Los pisos salen de ARTISTS y LOTS; el 3D (mvp/3d/platabanda3d.js) es solo el fondo. */
 const PASOS=[['Regístrate','Recibes tu paleta anónima: POSTOR #XX. Tu nombre no se publica.'],['Puja','Incrementos fijos por tramo de precio. Ves quién va ganando, nunca su nombre.'],['Gana y paga','Tienes '+R.horasPago+' h. Pago Móvil, transferencia, Zelle o USDT; el dinero queda en custodia del pago.'],['Recibe','Te llega la obra con su certificado en papel bond y tinta roja. Con tu confirmación le pagamos al artista. Solo envíos nacionales.']];
 function pbLote(l){const b=l.bids[0],t=l.end-Date.now();
@@ -692,6 +798,7 @@ function pbPiso(a,i){const pisoN=3-i,lado=i%2?'der':'izq',fund=a.n!=='Invitados'
     <div class="pb-sub">Portafolio · ${a.obras.length} obras</div>
     <div class="pb-lots">${a.obras.map(pbObra).join('')}</div>
     <p class="pb-nota">Precios de ejemplo. Las obras de portafolio muestran lo que hace el artista; algunas no están a la venta.</p>
+    <div class="pb-lots">${(fund?[a.n]:[...new Set(a.obras.map(o=>o.autor))]).map(n=>`<a class="pb-art" href="#artista-${slugDe(n)}">Página de ${esc(n)} →</a>`).join('')}</div>
    </div>${fund?`<div class="pb-stamp" aria-hidden="true">${esc(a.rol.toUpperCase()).replace(' ','<br>')}</div>`:''}</article></section>`;}
 function vCasa(){
   return `<div class="pb-casa">
@@ -699,21 +806,22 @@ function vCasa(){
    <span class="pb-eyebrow">LOS ARTISTAS · DROP #01</span>
    <h1 class="disp">Los artistas: cada piso es un artista.</h1>
    <p class="lead">Baja la casa piso por piso. En cada piso vive un artista con su portafolio: las obras que están en el Drop #01, las que puedes comprar a precio fijo y las que ya no están disponibles, para que veas lo que hace.</p>
-   <div class="row"><a class="btn b-rojo" href="#piso-3" data-ir="1">Bajar al piso 3 ↓</a><a class="btn b-line" href="#inicio">Ver el Drop en vivo</a></div>
+   <div class="row"><a class="btn b-rojo" href="#piso-3" data-ir="1">Bajar al piso 3 ↓</a><a class="btn b-line" href="#subasta">Ver la subasta en vivo</a></div>
    <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo.</p>
   </div><span class="pb-hint" aria-hidden="true">DESLIZA PARA BAJAR ↓</span></section>
   ${ARTISTS.map(pbPiso).join('')}
-  <section class="pb-piso pb-calle" id="calle" data-piso="4" data-lado="izq" aria-label="Pie de calle: para artistas">
+  <section class="pb-piso pb-calle" id="calle" data-piso="4" data-lado="izq" aria-label="Pie de calle: vende tu obra">
    <article class="pb-ticket"><div class="pb-tk">
-    <div class="pb-tk-head"><span>Pie de calle</span><span class="r">Para artistas</span></div>
+    <div class="pb-tk-head"><span>Pie de calle</span><span class="r">Vende tu obra</span></div>
     <h2>¿Pintas? Aquí cabe tu piso</h2>
-    <p>Cada Drop abre cupos curados para artistas emergentes venezolanos. Publicar no cuesta nada: si la obra se vende, recibes ${Math.round(R.artista*100)}% del precio, y ${esc(M.nombre)} se encarga del cobro, la custodia del pago y la entrega.</p>
-    <a class="btn b-rojo" href="#artistas-postular">Postúlate al próximo Drop</a>
+    <p>Cada Drop abre cupos curados para artistas emergentes venezolanos. Publicar no cuesta nada: si la obra se vende, recibes ${Math.round(R.artista*100)}% del precio, y ${esc(M.nombre)} se encarga de las fotos, la promoción, el cobro, la custodia del pago y la entrega.</p>
+    <a class="btn b-rojo" href="#vende-tu-obra">Vende tu obra</a>
     <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo.</p>
    </div></article></section></div>`;}
 
-/* Inicio (#inicio) = la platabanda en 3D. Secciones en este orden: platabanda, en subasta ahora, cierra pronto, artistas,
-   precio fijo, del taller, encargos, cómo funciona, próximo Drop, archivo, verificar, 10% La Guaira, para artistas. */
+/* Inicio (#inicio) = la platabanda en 3D. Bloques en este orden: platabanda con las gaveras (en subasta ahora),
+   subasta en vivo con el reloj, artistas destacados, precio fijo, cómo comprar en 4 pasos y próximo Drop.
+   Cierra pronto y el archivo viven en #subasta; del taller, en la página de cada artista. */
 const VENDIDOS=['Adjudicado · esperando pago','Pago verificado (en custodia)','Entregado','Pagado al artista','Vendido a precio fijo'];
 const ptLabel=l=>`Lote ${l.n}: ${l.title}, de ${l.artist}. ${l.bids.length?'Puja actual':'Precio base'} ${usd(actual(l))}. ${l.end>Date.now()?'Abrir para ver la obra y pujar':'Cerrado'}`;
 function ptTicket(l){const t=l.end-Date.now(),b=l.bids[0];
@@ -727,13 +835,15 @@ function ptPronto(){const l=LOTS.filter(x=>x.end>Date.now()).sort((a,b)=>a.end-b
   return `<div class="pt-pronto" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)}, de ${esc(l.artist)}" width="120" height="120">
    <div><div class="mono"><b>LOTE #${pad(l.n)} · ${esc(l.artist)}</b> ${l.ext?'<span class="tag t-rojo">CIERRE EXTENDIDO</span>':''}</div><h3>${esc(l.title)}</h3>
    <div class="mono">${l.bids.length?'PUJA LÍDER · POSTOR #'+pad(l.bids[0].p):'PRECIO BASE'} · <b>${usd(actual(l))}</b> · ${l.bids.length} pujas</div></div>
-   <div><span class="mono">CIERRA EN</span><b class="cd" data-cd="${l.n}">${fmt(l.end-Date.now())}</b><button type="button" class="btn b-rojo" data-abrir="${l.n}">Ver y pujar</button></div></div>`;}
-function ptFijo(){const it=[...OBRAS().filter(o=>o.estado==='venta').map(o=>({src:imgObra(o),t:o.title,a:o.autor,s:o.y+' · '+o.specs,v:o.precio,b:`comprarObra('${o.id}')`,k:'Portafolio'})),
-   ...LOTS.filter(l=>l.estado==='A la venta (precio fijo)').map(l=>({src:img(l),t:l.title,a:l.artist,s:l.y+' · '+l.specs,v:l.base,b:`comprar(${l.n})`,k:'Drop #01 · Lote #'+pad(l.n)}))];
+   <div><span class="mono">CIERRA EN</span><b class="cd" data-cd="${l.n}">${fmt(l.end-Date.now())}</b><a class="btn b-rojo" href="#lote-${l.n}">Ver y pujar</a></div></div>`;}
+function ptFijo(){const it=[...OBRAS().filter(o=>o.estado==='venta').map(o=>({src:imgObra(o),t:o.title,a:o.autor,s:o.y+' · '+o.specs,v:o.precio,b:`comprarObra('${o.id}')`,k:'Portafolio',h:'#obra-'+o.id})),
+   ...LOTS.filter(l=>l.estado==='A la venta (precio fijo)').map(l=>({src:img(l),t:l.title,a:l.artist,s:l.y+' · '+l.specs,v:l.base,b:`comprar(${l.n})`,k:'Drop #01 · Lote #'+pad(l.n),h:'#lote-'+l.n,code:l.code}))];
   if(!it.length)return `<div class="card"><p>Por ahora no hay obras a precio fijo. Vuelve después del cierre del Drop.</p></div>`;
   return `<div class="lots">${it.map(o=>`<div class="card"><img class="pt-card-img" src="${o.src}" alt="${esc(o.t)}, de ${esc(o.a)} (obra de ejemplo)" loading="lazy" width="320" height="320">
-   <span class="tag t-gav">A PRECIO FIJO</span> <span class="mono note">${esc(o.k)}</span><h3 style="margin-top:8px">${esc(o.t)}</h3><p class="note" style="margin:4px 0 12px">${esc(o.a)} · ${esc(o.s)}</p>
-   <div class="row" style="justify-content:space-between"><b class="disp" style="font-size:1.8rem">${usd(o.v)}</b><button type="button" class="btn b-rojo" onclick="${o.b}">Comprar</button></div></div>`).join('')}</div>`;}
+   <span class="tag t-gav">A PRECIO FIJO</span> <span class="mono note">${esc(o.k)}</span><h3 style="margin-top:8px"><a href="${o.h}" style="color:inherit">${esc(o.t)}</a></h3><p class="note" style="margin:4px 0 12px">${esc(o.a)} · ${esc(o.s)}</p>
+   <div class="row" style="justify-content:space-between"><b class="disp" style="font-size:1.8rem">${usd(o.v)}</b><button type="button" class="btn b-rojo" onclick="${o.b}">Comprar</button></div>
+   <p class="note" style="margin:10px 0 0">Sin cargos extra. 10% de cada venta va a donaciones. ${o.code?'Certificado N.º '+esc(o.code)+'.':'El certificado se emite al venderse.'}</p>
+   ${o.code?`<p style="margin:8px 0 0"><button type="button" class="btn b-line" onclick="setVQ('${o.code}')">Verificar certificado</button></p>`:''}</div>`).join('')}</div>`;}
 function ptArchivo(){const it=[...LOTS.filter(l=>VENDIDOS.includes(l.estado)).map(l=>({src:img(l),t:l.title,a:l.artist,s:'Drop #01 · Lote #'+pad(l.n)+(l.estado==='Vendido a precio fijo'?' · precio fijo':' · a martillo'),v:l.estado==='Vendido a precio fijo'?l.base:(lead(l)||l.base)})),
    ...OBRAS().filter(o=>o.estado==='Vendido a precio fijo').map(o=>({src:imgObra(o),t:o.title,a:o.autor,s:'Portafolio · precio fijo',v:o.precio}))];
   if(!it.length)return `<div class="card"><p><b>El archivo empieza cuando cierre el Drop #01.</b></p><p class="note">Aquí quedan las obras vendidas, con el precio en que se vendieron.</p></div>`;
@@ -748,7 +858,7 @@ function vInicio(){const t=left(proxCierre()-Date.now())||{d:0,h:0,m:0,s:0};
    <h1 class="disp">Arte venezolano en subasta, desde la platabanda.</h1>
    <p class="lead">Seis obras originales, cada una en su gavera. Pujas con tu número de postor, pagas a ${esc(M.nombre)} y le pagamos al artista cuando la obra llega a tus manos.</p>
    <div class="clockbig" aria-label="Tiempo para el próximo cierre"><div><b id="hd">${pad(t.d)}</b><span>DÍAS</span></div><div><b id="hh">${pad(t.h)}</b><span>HORAS</span></div><div><b id="hm">${pad(t.m)}</b><span>MIN</span></div><div><b id="hs">${pad(t.s)}</b><span>SEG</span></div></div>
-   <div class="row"><button type="button" class="btn b-rojo" data-pt="subasta">Ver las obras en subasta ↓</button><a class="btn b-line" href="#como-funciona">Cómo funciona</a></div>
+   <div class="row"><button type="button" class="btn b-rojo" data-pt="subasta">Ver las obras en subasta ↓</button><a class="btn b-line" href="#como-comprar">Cómo comprar</a></div>
    <p class="pb-nota">Prototipo: obras, precios, pujas y postores son de ejemplo. Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos.</p>
   </div><span class="pt-hint" aria-hidden="true">DESLIZA: LAS OBRAS ESTÁN EN LAS GAVERAS ↓</span></section>
   <section class="pt-sub" id="en-subasta" aria-labelledby="pt-sub-h"><div class="pt-sub-head"><h2 id="pt-sub-h" class="disp">En subasta ahora</h2><p>Toca una gavera o su ticket para ver la obra de cerca, voltearla y pujar. Pujas simuladas de ejemplo.</p></div>
@@ -757,28 +867,167 @@ function vInicio(){const t=left(proxCierre()-Date.now())||{d:0,h:0,m:0,s:0};
   <div class="pt-ctrl"><button type="button" data-pt="luz" aria-pressed="false">LUZ · TARDE</button><button type="button" data-pt="sonido" aria-pressed="false">SONIDO · NO</button></div>
   </div></div>
   <div class="pt-secs">
-  <section class="wrap" id="sec-pronto" aria-labelledby="h-pronto"><h2 class="sec" id="h-pronto">CIERRA PRONTO</h2><p class="sub">Un lote cierra cada ${R.escalonadoMin} minutos. Una puja en los últimos ${R.antiSnipingMin} minutos le suma ${R.extensionMin} más a ese lote.</p><div id="pt-pronto">${ptPronto()}</div></section>
-  <section class="wrap" id="sec-artistas" aria-labelledby="h-art"><h2 class="sec" id="h-art">LOS ARTISTAS DEL DROP</h2><p class="sub">Cada piso de la casa es un artista con su portafolio: lo que está en subasta, lo que se vende a precio fijo y lo que solo se muestra.</p>
-   <div class="cards2">${ARTISTS.map(a=>`<div class="card"><div class="gavera" style="--gc:${LOTS[a.lotes[0]-1].gc};margin-bottom:14px"><img src="${img(LOTS[a.lotes[0]-1])}" alt="${esc(LOTS[a.lotes[0]-1].title)}, de ${esc(LOTS[a.lotes[0]-1].artist)}" loading="lazy"></div>
-    <h3>${esc(a.n)}</h3><p class="note" style="margin:4px 0">${esc(a.rol)}</p><p>${esc(a.bio)}</p><a class="btn b-line" href="#artistas">Ver su piso y portafolio →</a></div>`).join('')}</div></section>
+  <section class="wrap" id="sec-vivo" aria-labelledby="h-vivo"><h2 class="sec" id="h-vivo">SUBASTA EN VIVO</h2><p class="frase-drop">Drop #01 · Diciembre 2026. Un Drop es una subasta con fecha de cierre y pocas obras.</p>
+   <p class="sub">Tiempo para el próximo cierre. Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos.</p>${relojHTML()}<p><a class="btn b-rojo" href="#subasta">Ver la subasta en vivo</a></p></section>
+  <section class="wrap" id="sec-artistas" aria-labelledby="h-art"><h2 class="sec" id="h-art">ARTISTAS DESTACADOS</h2><p class="sub">Cada artista tiene su página: lo que está en subasta, lo que se vende a precio fijo y lo que solo se muestra.</p>
+   <div class="cards2">${PERFILES.map(a=>{const l=LOTS.find(x=>x.artist===a.n);return `<div class="card">${l?`<div class="gavera" style="--gc:${l.gc};margin-bottom:14px"><img src="${img(l)}" alt="${esc(l.title)}, de ${esc(l.artist)} (obra de ejemplo)" loading="lazy"></div>`:''}
+    <h3>${esc(a.n)}</h3><p class="note" style="margin:4px 0">${esc(a.rol)}${a.ejemplo?' · perfil de ejemplo':''}</p><p>${esc(a.bio)}</p><a class="btn b-line" href="#artista-${a.slug}">Ver su página →</a></div>`;}).join('')}</div>
+   <p style="margin-top:14px"><a class="btn b-line" href="#artistas">Todos los artistas</a></p></section>
   <section class="wrap" id="sec-fijo" aria-labelledby="h-fijo"><h2 class="sec" id="h-fijo">A PRECIO FIJO</h2><p class="sub">Obras que puedes comprar ya, sin subasta. Precios de ejemplo; pagas el precio y nada más.</p><div id="pt-fijo">${ptFijo()}</div></section>
-  <section class="wrap" id="sec-taller" aria-labelledby="h-taller"><h2 class="sec" id="h-taller">DEL TALLER</h2><p class="sub">Estamos grabando fotos y videos reales de Sans y Cuarzo pintando en sus talleres. Aquí no ponemos fotos de banco ni imágenes hechas con IA: cuando estén listas, van aquí.</p>
-   <div class="pt-taller">${['Sans en su taller','Cuarzo en su taller','Del bastidor a la gavera'].map(c=>`<div class="pt-foto"><b>FOTO REAL PENDIENTE</b>${c}</div>`).join('')}</div></section>
-  <section class="wrap" id="sec-encargos" aria-labelledby="h-enc"><h2 class="sec" id="h-enc">ENCARGOS</h2><div class="pt-2col"><p class="sub" style="margin:0">¿Quieres una obra a medida? Pídesela a un artista fundador. Dejas el 50% de anticipo en custodia del pago; ${esc(M.nombre)} coordina precio, avances y entrega.</p><p><a class="btn b-rojo" href="#encargos">Pedir un encargo</a></p></div></section>
-  <section class="wrap" id="sec-como" aria-labelledby="h-como"><h2 class="sec" id="h-como">CÓMO FUNCIONA</h2><p class="sub">Cuatro pasos, sin letra pequeña.</p>
-   <div class="steps s4">${PASOS.map((s,i)=>`<div class="step"><b>${pad(i+1)}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div><p style="margin-top:16px"><a class="btn b-line" href="#como-funciona">Ver todas las reglas</a></p></section>
+  <section class="wrap" id="sec-como" aria-labelledby="h-como"><h2 class="sec" id="h-como">CÓMO COMPRAR</h2><p class="sub">Cuatro pasos, sin letra pequeña.</p>
+   <div class="steps s4">${PASOS.map((s,i)=>`<div class="step"><b>${pad(i+1)}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div><p style="margin-top:16px"><a class="btn b-line" href="#como-comprar">Ver cómo comprar</a></p></section>
   <section class="wrap" id="sec-proximo" aria-labelledby="h-prox"><h2 class="sec" id="h-prox">PRÓXIMO DROP</h2><div class="pt-2col">
    <div><p class="sub">Fecha: <b style="color:var(--pap)">por anunciar</b>. Deja tus datos y te avisamos por WhatsApp cuando tenga fecha.</p><p class="note"><span class="tag t-rojo">PROTOTIPO</span> No escribas datos reales; no se guarda nada.</p></div>
    <form id="pt-espera" onsubmit="return ptEspera(event)"><label class="f">Nombre<input name="n" required autocomplete="name"></label><label class="f">WhatsApp<input name="w" required inputmode="tel" placeholder="+58 4xx xxx xxxx" autocomplete="tel"></label>
     <label class="f">Ciudad<input name="c" required autocomplete="address-level2"></label><button class="btn b-rojo">Avísame por WhatsApp</button></form></div></section>
-  <section class="wrap" id="sec-archivo" aria-labelledby="h-arch"><h2 class="sec" id="h-arch">ARCHIVO DE DROPS</h2><p class="sub">Las obras vendidas, con el precio en que se vendieron.</p><div id="pt-archivo">${ptArchivo()}</div></section>
-  <section class="wrap" id="sec-verificar" aria-labelledby="h-ver"><h2 class="sec" id="h-ver">VERIFICAR CERTIFICADO</h2><p class="sub">Cada obra lleva un certificado en papel bond con tinta roja y un código. Escríbelo aquí (ejemplo: PLT-01-L01).</p>
-   <form class="inp" style="max-width:520px" onsubmit="event.preventDefault();setVQ(this.q.value)"><input name="q" placeholder="PLT-01-L01" aria-label="Código del certificado" required><button class="btn b-rojo">Verificar</button></form></section>
-  <section class="wrap" id="sec-guaira" aria-labelledby="h-gua"><h2 class="sec" id="h-gua">10% LA GUAIRA</h2><div class="pt-2col"><p class="sub" style="margin:0">De cada $100 que se venden, $10 van al programa La Guaira. El mecanismo se anuncia antes del cierre del Drop #01.</p><p><a class="btn b-line" href="#la-guaira">Cómo va el programa</a></p></div></section>
-  <section class="wrap" id="sec-postular" aria-labelledby="h-post"><h2 class="sec" id="h-post">PARA ARTISTAS</h2><div class="pt-2col"><p class="sub" style="margin:0">¿Pintas? Publicar no cuesta nada. Si la obra se vende, recibes ${Math.round(R.artista*100)}% del precio y ${esc(M.nombre)} se encarga del cobro, la custodia del pago y la entrega.</p><p><a class="btn b-rojo" href="#artistas-postular">Postúlate al próximo Drop</a></p></div></section>
   </div>`;}
 window.ptEspera=e=>{e.preventDefault();const f=e.target;WAIT.push({n:f.n.value.trim(),w:f.w.value.trim(),c:f.c.value.trim(),t:Date.now()});f.reset();
   toast('ESTÁS EN LA LISTA DEL PRÓXIMO DROP','Te avisamos por WhatsApp cuando tenga fecha.');return false;};
+
+/* Reloj grande del próximo cierre (inicio y #subasta). El tic de 1 s actualiza todos los [data-rel]. */
+function relojHTML(){const t=left(proxCierre()-Date.now())||{d:0,h:0,m:0,s:0};
+  return `<div class="clockbig" role="timer" aria-label="Tiempo para el próximo cierre">${[['d','DÍAS'],['h','HORAS'],['m','MIN'],['s','SEG']].map(([k,n])=>`<div><b data-rel="${k}">${pad(t[k])}</b><span>${n}</span></div>`).join('')}</div>`;}
+
+/* ================= Artistas: una página por artista (#artista-<slug>) ================= */
+const slugDe=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+// Los invitados salen como autores individuales; sus perfiles son de ejemplo.
+const PERFILES=[
+ {n:'SANS',rol:ARTISTS[0].rol,bio:ARTISTS[0].bio,ejemplo:false},
+ {n:'CUARZO',rol:ARTISTS[1].rol,bio:ARTISTS[1].bio,ejemplo:false},
+ {n:'V. ROJAS',rol:'Artista invitado · Valencia',bio:'Abstracción brutalista: estructuras inconclusas, cabillas expuestas y pigmento industrial de la zona industrial de Valencia.',ejemplo:true},
+ {n:'K. MENDOZA',rol:'Artista invitada · Maracay',bio:'Vegetación aragüeña y objetos plásticos de la calle venezolana, al óleo sobre lino.',ejemplo:true},
+].map(p=>({...p,slug:slugDe(p.n)}));
+let AVISOS=[]; // "Avísame cuando publique" (solo en memoria)
+
+/* ================= Catálogo: los lotes del Drop + el portafolio de cada artista ================= */
+const pronto=l=>l.end>Date.now()&&l.end-Date.now()<10*60e3; // cierra en menos de 10 min
+function estadoLote(l){if(l.estado==='En subasta')return l.end>Date.now()?'subasta':'cerrada';
+  if(VENDIDOS.includes(l.estado))return 'vendida';if(l.estado==='A la venta (precio fijo)')return 'fijo';return 'cerrada';}
+const estadoObra=o=>o.estado==='venta'?'fijo':o.estado==='Vendido a precio fijo'?'vendida':'exhibicion';
+const EST_TXT={subasta:'En subasta',fijo:'A precio fijo',vendida:'Vendida',exhibicion:'Solo exhibición',cerrada:'Subasta cerrada'};
+const EST_TAG={subasta:'t-cian',fijo:'t-gav',vendida:'t-rojo',exhibicion:'t-pap',cerrada:'t-pap'};
+function catalogo(){
+  return [...LOTS.map(l=>{const e=estadoLote(l);
+    return{k:'lote',n:l.n,href:'#lote-'+l.n,src:img(l),gc:l.gc,t:l.title,a:l.artist,y:l.y,specs:l.specs,est:e,code:l.code,
+     precio:e==='fijo'?l.base:e==='vendida'?(l.estado==='Vendido a precio fijo'?l.base:(lead(l)||l.base)):actual(l),
+     pLbl:e==='vendida'?'Vendida en':e==='fijo'?'Precio':l.bids.length?(e==='subasta'?'Puja actual':'Última puja'):'Precio base'};}),
+   ...OBRAS().map(o=>{const e=estadoObra(o);
+    return{k:'obra',id:o.id,href:'#obra-'+o.id,src:imgObra(o),gc:e==='fijo'?'var(--gav)':'#3a342d',t:o.title,a:o.autor,y:o.y,specs:o.specs,est:e,code:null,
+     precio:e==='exhibicion'?null:o.precio,pLbl:e==='vendida'?'Vendida en':'Precio',nota:o.nota};})];}
+function obraCard(it){const l=it.k==='lote'?LOTS.find(x=>x.n===it.n):null;
+  return `<article class="card ob-card"><a href="${it.href}" tabindex="-1" aria-hidden="true"><div class="gavera" style="--gc:${it.gc}"><img src="${it.src}" alt="" loading="lazy" width="320" height="320"></div></a>
+   <div><span class="tag ${EST_TAG[it.est]}">${it.est==='subasta'?'● EN VIVO · ':''}${EST_TXT[it.est].toUpperCase()}</span>${l&&pronto(l)?' <span class="tag t-rojo">CIERRA PRONTO</span>':''}${l?` <span class="mono note">LOTE #${pad(l.n)}</span>`:''}</div>
+   <h3><a href="${it.href}">${esc(it.t)}</a></h3>
+   <p class="note" style="margin:0">${esc(it.a)} · ${it.y}<br>${esc(it.specs)}</p>
+   <div class="kv"><span>${esc(it.pLbl.toUpperCase())}</span><b>${it.precio!=null?usd(it.precio):'No está a la venta'}</b></div>
+   ${l&&it.est==='subasta'?`<div class="kv"><span>CIERRA EN</span><b data-cd="${l.n}">${fmt(l.end-Date.now())}</b></div>`:''}
+   ${it.est==='exhibicion'&&it.nota?`<p class="note" style="margin:0">${esc(it.nota)}</p>`:''}
+   <div class="row"><a class="btn b-rojo" href="${it.href}">${it.est==='subasta'?'Ver y pujar':it.est==='fijo'?'Ver y comprar':'Ver la obra'}</a>${it.code?`<button type="button" class="btn b-line" onclick="setVQ('${it.code}')">Verificar certificado</button>`:''}</div>
+   ${it.code?'':`<p class="note" style="margin:0">${it.est==='vendida'?'El certificado se entregó con la obra.':'El certificado se emite al venderse.'}</p>`}</article>`;}
+
+/* ================= Subasta en vivo (#subasta) ================= */
+function subLotes(){return `<div class="lots">${catalogo().filter(i=>i.k==='lote').map(obraCard).join('')}</div>`;}
+function vSubasta(){const ab=LOTS.some(l=>l.end>Date.now());
+  return `<section class="wrap"><p class="mono" style="margin:26px 0 0">${ab?'<span class="tag t-cian">● EN VIVO</span>':'<span class="tag t-pap">CERRADO</span>'}</p>
+  <h1 class="sec">Drop #01 · Diciembre 2026</h1>
+  <p class="frase-drop">Un Drop es una subasta con fecha de cierre y pocas obras.</p>
+  <p class="sub">Los lotes cierran escalonados, uno cada ${R.escalonadoMin} minutos. Una puja en los últimos ${R.antiSnipingMin} minutos le suma ${R.extensionMin} más a ese lote (cierre extendido).</p>
+  <div class="pt-2col"><div><h2 class="sec" style="margin-top:10px">PRÓXIMO CIERRE</h2>${relojHTML()}</div>
+   <div><h2 class="sec" style="margin-top:10px">CIERRA PRONTO</h2><div id="pt-pronto">${ptPronto()}</div></div></div>
+  <h2 class="sec">LOS LOTES</h2><p class="sub">Toca una obra para verla de cerca y pujar. Los lotes que cierran en menos de 10 minutos llevan la etiqueta CIERRA PRONTO.</p>
+  <div id="sub-lotes">${subLotes()}</div>
+  <h2 class="sec">ARCHIVO DE SUBASTAS PASADAS</h2><p class="sub">Las obras vendidas, con el precio en que se vendieron.</p><div id="pt-archivo">${ptArchivo()}</div>
+  <p class="note" style="margin-top:16px">Prototipo: obras, precios, pujas y postores son de ejemplo.</p></section>`;}
+function refrescarSubasta(){[['#pt-pronto',ptPronto],['#sub-lotes',subLotes],['#pt-archivo',ptArchivo]].forEach(([s,f])=>{const e=$(s);if(e)e.innerHTML=f();});}
+
+/* ================= Obras (#obras): todo el catálogo con filtros ================= */
+const TECNICAS=[['óleo','Óleo'],['acrílico','Acrílico'],['esmalte','Esmalte'],['técnica mixta','Técnica mixta'],['serigrafía','Serigrafía'],['pigmento','Pigmento industrial']];
+const tecDe=s=>(String(s).split('·')[1]||'').toLowerCase();
+function ladoMayor(s){const m=String(s).match(/(\d+)\s*[×x]\s*(\d+)\s*cm/);return m?Math.max(+m[1],+m[2]):0;}
+const tamDe=s=>{const v=ladoMayor(s);return v<=60?'chico':v<=100?'mediano':'grande';};
+const PRECIOS={hasta400:[0,400],'400a800':[400.01,800],mas800:[800.01,Infinity]};
+let FILT={est:'',art:'',tec:'',tam:'',pre:''};
+function filtrar(its){return its.filter(i=>(!FILT.est||i.est===FILT.est)&&(!FILT.art||i.a===FILT.art)&&(!FILT.tec||tecDe(i.specs).includes(FILT.tec))&&(!FILT.tam||tamDe(i.specs)===FILT.tam)
+  &&(!FILT.pre||(i.precio!=null&&i.est!=='exhibicion'&&i.precio>=PRECIOS[FILT.pre][0]&&i.precio<=PRECIOS[FILT.pre][1])));}
+function vObras(){const its=catalogo(),tecs=TECNICAS.filter(([k])=>its.some(i=>tecDe(i.specs).includes(k)));
+  const sel=(id,lbl,k,ops)=>`<label class="f" for="${id}">${lbl}<select id="${id}" data-filt="${k}"><option value="">Todos</option>${ops.map(([v,t])=>`<option value="${esc(v)}" ${FILT[k]===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+  return `<section class="wrap"><h1 class="sec">OBRAS</h1><p class="sub">Todo el catálogo: los lotes del Drop #01 y el portafolio de cada artista. Precios de ejemplo. Sin cargos extra. 10% de cada venta va a donaciones.</p>
+  <form class="filtros" id="filtros" onsubmit="event.preventDefault()" aria-label="Filtrar obras">
+   ${sel('f-est','Estado','est',[['subasta','En subasta'],['fijo','A precio fijo'],['vendida','Vendidas'],['cerrada','Subasta cerrada sin vender'],['exhibicion','Solo exhibición']])}
+   ${sel('f-art','Artista','art',PERFILES.map(p=>[p.n,p.n]))}
+   ${sel('f-tec','Técnica','tec',tecs)}
+   ${sel('f-tam','Tamaño','tam',[['chico','Chico (hasta 60 cm)'],['mediano','Mediano (61 a 100 cm)'],['grande','Grande (más de 100 cm)']])}
+   ${sel('f-pre','Precio','pre',[['hasta400','Hasta US$400'],['400a800','US$400 a US$800'],['mas800','Más de US$800']])}
+   <button type="button" class="btn b-line" id="f-limpiar">Limpiar filtros</button></form>
+  <p class="mono" id="obras-cnt" aria-live="polite" style="font-size:.85rem"></p>
+  <div id="obras-res"></div>
+  <p class="note" style="margin-top:14px">Tamaño según el lado mayor de la obra. Las obras de solo exhibición no tienen precio. Prototipo: obras y precios de ejemplo.</p></section>`;}
+function pintarObras(){const r=$('#obras-res');if(!r)return;const its=filtrar(catalogo());
+  r.innerHTML=its.length?`<div class="lots">${its.map(obraCard).join('')}</div>`:`<div class="card"><p>No hay obras con esos filtros.</p></div>`;
+  $('#obras-cnt').textContent=its.length===1?'1 obra':its.length+' obras';}
+function initObras(){const f=$('#filtros');if(!f)return;
+  f.addEventListener('change',e=>{const s=e.target.closest('[data-filt]');if(!s)return;FILT[s.dataset.filt]=s.value;pintarObras();});
+  $('#f-limpiar').addEventListener('click',()=>{FILT={est:'',art:'',tec:'',tam:'',pre:''};f.querySelectorAll('select').forEach(s=>s.value='');pintarObras();toast('FILTROS LIMPIOS','Ves todo el catálogo.');});
+  pintarObras();}
+
+/* Ficha de una obra del portafolio (#obra-<id>) */
+function vObra(id){const o=OBRAS().find(x=>x.id===id);if(!o)return vObras();const e=estadoObra(o),p=PERFILES.find(x=>x.n===o.autor);
+  return `<section class="wrap"><p><a class="volver" href="#obras">← Todas las obras</a></p><div class="detail"><div>
+   <div class="gavera" style="--gc:${e==='fijo'?'var(--gav)':'#3a342d'}"><img src="${imgObra(o)}" alt="${esc(o.title)}, de ${esc(o.autor)} (obra de ejemplo)"></div></div>
+  <aside class="panel"><div class="hz"></div><div class="pin">
+   <span class="tag ${EST_TAG[e]}">${EST_TXT[e].toUpperCase()}</span> <span class="mono note">PORTAFOLIO</span>
+   <h1 class="disp" style="font-size:clamp(2rem,4.5vw,3rem);line-height:1.02;margin:.3em 0">${esc(o.title.toUpperCase())} (${o.y})</h1>
+   <p class="mono" style="color:var(--mut);font-size:.85rem;margin:0">${p?`<a href="#artista-${p.slug}" style="color:var(--pap)">${esc(o.autor)}</a>`:esc(o.autor)} · ${esc(o.specs)} · Pieza única</p>
+   ${e==='fijo'?`<div class="big" style="margin-top:14px">${usd(o.precio)}</div><p class="note">Precio de ejemplo. Sin cargos extra. 10% de cada venta va a donaciones.</p>
+     <button type="button" class="btn b-rojo" style="width:100%;justify-content:center" onclick="comprarObra('${o.id}')">COMPRAR A ${usd(o.precio)}</button>`
+    :e==='vendida'?`<div class="kv" style="margin-top:14px"><span>VENDIDA EN</span><b>${usd(o.precio)}</b></div>`
+    :`<p class="mono" style="margin-top:14px">SOLO EXHIBICIÓN · NO ESTÁ A LA VENTA</p>${o.nota?`<p class="note">${esc(o.nota)}</p>`:''}`}
+   <div class="card" style="margin-top:16px;background:var(--asf)"><b>Certificado</b><p class="note" style="margin:.4em 0 0">${e==='vendida'?'El certificado se entregó con la obra.':'El certificado se emite al venderse. Lleva un código que puedes verificar en la web.'}</p>
+    <p style="margin:.6em 0 0"><a class="btn b-line" href="#verificar">Verificar un certificado</a></p></div>
+   <p class="note" style="margin-top:12px">Pagas a ${esc(M.nombre)}, que guarda el dinero (custodia del pago) hasta que confirmes la entrega. Solo envíos nacionales.</p>
+  </div></aside></div></section>`;}
+
+/* Lista de artistas (#artistas) */
+let SOLO_DISP=false;
+const obrasDe=n=>catalogo().filter(i=>i.a===n);
+const dispDe=n=>obrasDe(n).filter(i=>i.est==='subasta'||i.est==='fijo');
+function vArtistas(){return `<section class="wrap"><h1 class="sec">ARTISTAS</h1><p class="sub">Todos los artistas de ${esc(M.nombre)}. Cada uno tiene su página, con sus obras disponibles, vendidas y en exhibición.</p>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><a class="btn b-rojo" href="#casa">Recorrer la casa 3D →</a>
+   <label class="chk chk-in"><input type="checkbox" id="art-disp" ${SOLO_DISP?'checked':''}> <span>Con obra disponible</span></label></div>
+  <p class="mono" id="art-cnt" aria-live="polite" style="font-size:.85rem"></p><div class="cards2" id="art-lista"></div></section>`;}
+function pintarArtistas(){const r=$('#art-lista');if(!r)return;const ps=PERFILES.filter(p=>!SOLO_DISP||dispDe(p.n).length);
+  r.innerHTML=ps.map(p=>{const its=obrasDe(p.n),d=dispDe(p.n).length,f=its[0];
+   return `<div class="card">${f?`<div class="gavera" style="--gc:${f.gc};margin-bottom:14px"><img src="${f.src}" alt="${esc(f.t)}, de ${esc(p.n)} (obra de ejemplo)" loading="lazy"></div>`:''}
+    <h3>${esc(p.n)}</h3><p class="note" style="margin:4px 0">${esc(p.rol)}${p.ejemplo?' · <span class="tag t-pap">PERFIL DE EJEMPLO</span>':''}</p><p>${esc(p.bio)}</p>
+    <p class="mono note">${d?d+(d===1?' obra disponible':' obras disponibles'):'Sin obra disponible ahora'}</p><a class="btn b-line" href="#artista-${p.slug}">Ver su página →</a></div>`;}).join('')||'<div class="card"><p>Ningún artista tiene obra disponible ahora.</p></div>';
+  $('#art-cnt').textContent=ps.length===1?'1 artista':ps.length+' artistas';}
+function initArtistas(){const c=$('#art-disp');if(!c)return;c.addEventListener('change',()=>{SOLO_DISP=c.checked;pintarArtistas();});pintarArtistas();}
+
+/* Página de un artista (#artista-<slug>) */
+function vArtista(s){const p=PERFILES.find(x=>x.slug===s);if(!p)return vArtistas();const its=obrasDe(p.n);
+  const bloque=(id,t,arr,vacio)=>`<section aria-labelledby="${id}"><h2 class="sec" id="${id}">${t}</h2>${arr.length?`<div class="lots">${arr.map(obraCard).join('')}</div>`:`<p class="note">${vacio}</p>`}</section>`;
+  const cer=its.filter(i=>i.est==='cerrada');
+  return `<section class="wrap"><p><a class="volver" href="#artistas">← Todos los artistas</a></p>
+  <span class="tag t-gav">${esc(p.rol.toUpperCase())}</span>${p.ejemplo?' <span class="tag t-pap">PERFIL DE EJEMPLO</span>':''}
+  <h1 class="sec" style="font-size:clamp(2.6rem,7vw,5rem);margin-top:12px">${esc(p.n)}</h1><p class="sub" style="max-width:640px">${esc(p.bio)}</p>
+  <div class="row"><button type="button" class="btn b-rojo" onclick="avisame('${p.slug}')">Avísame cuando publique</button><button type="button" class="btn b-line" onclick="copiarEnlace()">Copiar enlace</button></div>
+  <section aria-labelledby="h-taller"><h2 class="sec" id="h-taller">DEL TALLER</h2><p class="sub">Aquí van fotos y videos reales de ${esc(p.n)} en su taller. No usamos fotos de banco ni imágenes hechas con IA.</p>
+   <div class="pt-taller">${[p.n+' en su taller','Video del proceso','Del bastidor a la gavera'].map(c=>`<div class="pt-foto"><b>FOTO O VIDEO REAL PENDIENTE</b>${esc(c)}</div>`).join('')}</div></section>
+  ${bloque('h-disp','OBRAS DISPONIBLES',its.filter(i=>i.est==='subasta'||i.est==='fijo'),'Todavía no hay obras disponibles.')}
+  ${cer.length?bloque('h-cer','SUBASTA CERRADA',cer,''):''}
+  ${bloque('h-vend','VENDIDAS',its.filter(i=>i.est==='vendida'),'Todavía no hay obras vendidas.')}
+  ${bloque('h-exh','EN EXHIBICIÓN',its.filter(i=>i.est==='exhibicion'),'Todavía no hay obras en exhibición.')}
+  <p class="note" style="margin-top:16px">Prototipo: obras y precios de ejemplo.</p></section>`;}
+window.avisame=s=>{const p=PERFILES.find(x=>x.slug===s);if(!p)return;
+  modal(`<div class="hz"></div><div class="pin"><h3>Avísame cuando publique</h3><p class="note">Te escribimos por WhatsApp cuando ${esc(p.n)} publique una obra nueva.</p>
+  <p class="note"><span class="tag t-rojo">PROTOTIPO</span> No escribas datos reales; aquí no se guarda nada.</p>
+  <form id="avisof"><label class="f">Nombre<input name="n" required autocomplete="name"></label><label class="f">WhatsApp<input name="w" required inputmode="tel" placeholder="+58 4xx xxx xxxx" autocomplete="tel"></label>
+  <div class="row"><button class="btn b-rojo">Avísame</button><button type="button" class="btn b-line" onclick="closeModal()">Cancelar</button></div></form></div>`);
+  $('#avisof').onsubmit=e=>{e.preventDefault();AVISOS.push({a:p.n,n:e.target.n.value.trim(),w:e.target.w.value.trim(),t:Date.now()});closeModal();toast('TE AVISAMOS CUANDO PUBLIQUE '+p.n,'Por WhatsApp. Prototipo: no se guarda nada.');};};
+window.copiarEnlace=()=>{const u=location.href,ok=()=>toast('ENLACE COPIADO',u);
+  const fb=()=>{const t=document.createElement('textarea');t.value=u;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(t);t.select();
+    let r=false;try{r=document.execCommand('copy');}catch(e){}t.remove();r?ok():toast('COPIA ESTE ENLACE',u);};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(u).then(ok,fb);else fb();};
 
 /* Reverso de la obra para el 3D: tela cruda, bastidor de pino con travesaño y grapas, y la etiqueta del certificado en papel bond con tinta roja. */
 function reversoObra(l){if(l.rev)return l.rev;const S=1024,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
@@ -833,12 +1082,13 @@ const sonido=(()=>{let ctx=null,g,lp,on=false;
 
 function vLote(n,side){const l=LOTS.find(x=>x.n===+n);if(!l)return vInicio();const t=l.end-Date.now();const sp=guairaSplit(minNext(l));const inc=incremento(actual(l));
   const mine=ME&&l.bids.length&&l.bids[0].p===ME.p;
-  return `<section class="wrap"><p><a href="#inicio" style="color:var(--mut)">← Volver al Drop</a></p><div class="detail"><div>
+  return `<section class="wrap"><p><a class="volver" href="#subasta">← Volver a la subasta</a></p><div class="detail"><div>
    ${side==='cert'?certHTML(l):`<div class="gavera" style="--gc:${l.gc}"><img src="${img(l)}" alt="${esc(l.title)} de ${esc(l.artist)}"></div>`}
    <div class="flip"><button class="${side!=='cert'?'on':''}" onclick="setSide('obra')">FRENTE · OBRA</button><button class="${side==='cert'?'on':''}" onclick="setSide('cert')">REVERSO · CERTIFICADO</button></div>
    <span class="tag t-gav">LOTE #${pad(l.n)}</span> <span class="mono" style="font-size:.8rem;color:var(--mut)">${esc(l.artist)} · ${esc(l.role.toUpperCase())}</span>
    <h1 class="disp" style="font-size:clamp(2rem,4.5vw,3.2rem);line-height:1.02;margin:.2em 0">${esc(l.title.toUpperCase())} (${l.y})</h1>
    <p class="mono" style="color:var(--mut);font-size:.85rem">${esc(l.specs)} · Pieza única</p><p>${esc(l.desc)}</p>
+   <div class="row"><button type="button" class="btn b-line" onclick="setVQ('${l.code}')">Verificar certificado</button><span class="mono note">Código ${esc(l.code)}</span>${PERFILES.find(p=>p.n===l.artist)?`<a class="btn b-line" href="#artista-${slugDe(l.artist)}">Página de ${esc(l.artist)} →</a>`:''}</div>
   </div><aside class="panel"><div class="hz"></div><div class="pin">
    <div class="kv"><span>${l.bids.length?'PUJA LÍDER':'PRECIO BASE'}</span><span class="tag t-cian">CIERRE EXTENDIDO +${R.extensionMin} MIN</span></div>
    <div class="big">${usd(actual(l))} <span style="font-size:1rem">USD</span></div>
@@ -847,11 +1097,11 @@ function vLote(n,side){const l=LOTS.find(x=>x.n===+n);if(!l)return vInicio();con
    <div class="kv"><span>INCREMENTO MÍNIMO</span><b>${usd(inc)}</b></div>
    ${t>0?`<div class="quick"><button onclick="bid(${l.n},minNext_(${l.n}))">${usd(minNext(l))}</button><button onclick="bid(${l.n},minNext_(${l.n})+${inc})">${usd(minNext(l)+inc)}</button><button onclick="bid(${l.n},minNext_(${l.n})+${inc*3})">${usd(minNext(l)+inc*3)}</button></div>
    <div class="inp"><input id="cbid" type="number" inputmode="numeric" min="${minNext(l)}" step="${inc}" value="${minNext(l)}" aria-label="Monto de tu puja en USD"><button class="btn b-rojo" onclick="bid(${l.n},+document.getElementById('cbid').value)">PUJAR</button></div>
-   <p class="note">Pagas exactamente tu puja, sin cargos extra. De cada $100: $55 al artista, $35 a ${esc(M.nombre)} y $10 a La Guaira. ${ME?'Pujas como <b style="color:var(--cian)">POSTOR #'+pad(ME.p)+'</b>.':'Te pediremos registrarte al pujar.'}</p>`
+   <p class="note">Pagas exactamente tu puja. Sin cargos extra. 10% de cada venta va a donaciones. ${ME?'Pujas como <b style="color:var(--cian)">POSTOR #'+pad(ME.p)+'</b>.':'Te pediremos registrarte al pujar.'}</p>`
    :(l.estado==='A la venta (precio fijo)'?`<p class="mono" style="color:var(--gav)">SIN PUJAS EN EL DROP · DISPONIBLE A PRECIO FIJO</p><button class="btn b-rojo" style="width:100%;justify-content:center" onclick="comprar(${l.n})">COMPRAR A ${usd(l.base)}</button>`:`<p class="mono">LOTE CERRADO · ${l.estado.toUpperCase()}</p>`)}
    <div class="kv" style="margin-top:8px"><span>LIBRO DE PUJAS (ANÓNIMO)</span><span>${l.bids.length}</span></div>
    <ul class="book">${l.bids.map(b=>`<li><span>POSTOR #${pad(b.p)}${b.me?' (TÚ)':''}</span><span>${usd(b.v)} · ${ago(b.t)}</span></li>`).join('')||'<li>Sin pujas todavía</li>'}</ul>
-   <p class="note" style="margin-top:12px">Pagas a ${esc(M.nombre)}, que custodia el dinero hasta confirmar la entrega. ${Math.round(R.guaira*100)}% del precio va al programa La Guaira (mecanismo en definición).</p>
+   <p class="note" style="margin-top:12px">Pagas a ${esc(M.nombre)}, que guarda el dinero (custodia del pago) hasta que confirmes la entrega. Solo envíos nacionales.</p>
   </div></aside></div></section>`;}
 window.comprar=n=>{const l=LOTS.find(x=>x.n===n);if(!ME)return openRegister(()=>comprar(n));
  modal(`<div class="hz"></div><div class="pin"><h3>Comprar a precio fijo</h3><div class="ticket" style="margin:12px 0"><div class="t1"><span>LOTE #${pad(l.n)} · POSTOR #${pad(ME.p)}</span><span>PRECIO FIJO</span></div><div class="tt">${esc(l.title.toUpperCase())}</div><div class="t3"><span>TOTAL</span><span class="amt">${usd(l.base)}</span></div></div>
@@ -862,17 +1112,39 @@ window.comprarObra=id=>{const o=OBRAS().find(x=>x.id===id);if(!o||o.estado!=='ve
  <p class="note">Precio de ejemplo. Te escribimos por WhatsApp con los datos de pago. Tienes ${R.horasPago} h; ${esc(M.nombre)} guarda el dinero (custodia del pago) hasta que confirmes la entrega. Solo envíos nacionales.</p><div class="row"><button class="btn b-rojo" id="okbuy">Confirmar compra</button><button class="btn b-line" onclick="closeModal()">Cancelar</button></div></div>`);
  $('#okbuy').onclick=()=>{o.estado='Vendido a precio fijo';closeModal();toast(o.title.toUpperCase()+' RESERVADA','Pago pendiente de verificar · '+usd(o.precio));
   if(portada.activa())portada.actualizar();else{const y=scrollY;render();scrollTo(0,y);}};};
-function vEncargos(){return `<section class="wrap"><h2 class="sec">ENCARGOS</h2><p class="sub">Pídele una obra a medida a un artista fundador. ${esc(M.nombre)} coordina el precio, el anticipo del 50% (en custodia) y la entrega.</p>
- <div class="calc"><form id="encf"><label class="f">Artista<select name="a"><option>SANS</option><option>CUARZO</option></select></label>
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Ancho (cm)<input name="w" type="number" value="80" min="20" required></label><label class="f">Alto (cm)<input name="h" type="number" value="100" min="20" required></label></div>
+// Encargos por artista fundador. DATOS DE EJEMPLO: los tiempos y precios reales todavía no están.
+const ENC_ART=[
+ {n:'SANS',nom:'Sans',tiempo:'3–5 semanas',desde:600,acepta:'Óleo, acrílico y esmalte sobre lienzo o tela, de 50 a 150 cm por lado. Temas: arquitectura popular, techos, rejas y cerros.'},
+ {n:'CUARZO',nom:'Cuarzo',tiempo:'2–4 semanas',desde:450,acepta:'Técnica mixta, serigrafía intervenida y acrílico, de 40 a 120 cm por lado. Temas: noche, ciudad y gráfica independiente.'},
+];
+function vEncargos(){return `<section class="wrap"><h1 class="sec">ENCARGOS</h1><p class="sub">Pídele una obra a medida a un artista fundador. ${esc(M.nombre)} coordina el precio, el anticipo del 50% (en custodia del pago) y la entrega.</p>
+ <h2 class="sec">QUIÉN ACEPTA ENCARGOS <span class="tag t-rojo" style="vertical-align:middle">DATOS DE EJEMPLO</span></h2><p class="sub">Los tiempos y precios reales todavía no están confirmados.</p>
+ <div class="cards2">${ENC_ART.map(a=>`<div class="card"><h3>${esc(a.n)}</h3><p class="linea-enc">${esc(a.nom)} · ${esc(a.tiempo)} · desde ${usd(a.desde)}</p><p class="note" style="margin:0">${esc(a.acepta)}</p>
+  <p style="margin:.8em 0 0"><a class="btn b-line" href="#artista-${slugDe(a.n)}">Ver su página →</a></p></div>`).join('')}</div>
+ <h2 class="sec">CÓMO FUNCIONA UN ENCARGO</h2>
+ <ol class="steps s4" style="list-style:none;padding:0;margin:0;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))">${[['Solicitud','Llenas el formulario con la idea, las medidas y fotos del espacio.'],['El artista confirma','En 48 h te dice si acepta, el precio y la fecha.'],['Anticipo del 50%','Lo pagas a '+M.nombre+', que lo guarda en custodia del pago.'],['Boceto','El artista te muestra la idea antes de pintar.'],['Avances','Recibes fotos del proceso por WhatsApp.'],['Pago final','Pagas el otro 50% cuando la obra está lista.'],['Entrega','Te llega la obra con su certificado. Solo envíos nacionales.']].map((s,i)=>`<li class="step"><b>${pad(i+1)}</b><h4>${esc(s[0])}</h4><p>${esc(s[1])}</p></li>`).join('')}</ol>
+ <h2 class="sec">QUÉ PASA SI NO TE GUSTA <span class="tag t-rojo" style="vertical-align:middle">BORRADOR · POR CONFIRMAR</span></h2>
+ <div class="cards2"><div class="card"><b>Correcciones</b><p class="note" style="margin:.4em 0 0">El encargo incluye 2 rondas de ajustes sobre el boceto, antes de que el artista empiece la obra final.</p></div>
+  <div class="card"><b>Si cancelas</b><p class="note" style="margin:.4em 0 0">Antes del boceto, te devolvemos el anticipo completo. Después del boceto, se retiene una parte por el trabajo hecho y te devolvemos el resto.</p></div></div>
+ <h2 class="sec">ENCARGOS HECHOS</h2><div class="card"><p class="note" style="margin:0">Pronto verás aquí encargos entregados, con permiso de sus dueños.</p></div>
+ <h2 class="sec">PIDE TU ENCARGO</h2>
+ <div class="calc"><form id="encf"><label class="f">Artista<select name="a">${ENC_ART.map(a=>`<option>${a.n}</option>`).join('')}</select></label>
+ <div class="g2"><label class="f">Ancho (cm)<input name="w" type="number" value="80" min="20" required></label><label class="f">Alto (cm)<input name="h" type="number" value="100" min="20" required></label></div>
  <label class="f">Idea, paleta o espacio donde irá<input name="i" placeholder="Ej.: sala con luz de tarde, tonos tierra y rojo"></label>
+ <label class="f">Fotos del espacio donde irá la obra<input name="fotos" id="enc-fotos" type="file" accept="image/*" multiple aria-describedby="enc-fotos-n"></label>
+ <p class="note" id="enc-fotos-n" style="margin:0">Ninguna foto elegida. Prototipo: las fotos no se envían.</p>
+ <fieldset class="paso" style="margin:10px 0;background:transparent"><legend style="font-size:1rem">Colores de referencia (hasta 3)</legend>
+  <div class="g3"><label class="f">Color 1<input name="c1" type="color" value="#d62828"></label><label class="f">Color 2<input name="c2" type="color" value="#ff5500"></label><label class="f">Color 3<input name="c3" type="color" value="#eae5dc"></label></div>
+  <label class="f">Otros colores o referencias (opcional)<input name="ct" placeholder="Ej.: verde de las matas del balcón"></label></fieldset>
  <label class="f">Presupuesto (USD)<input name="b" type="number" value="700" min="100" required></label>
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Nombre<input name="n" required></label><label class="f">WhatsApp<input name="t" required inputmode="tel"></label></div>
+ <div class="g2"><label class="f">Nombre<input name="n" required autocomplete="name"></label><label class="f">WhatsApp<input name="t" required inputmode="tel" autocomplete="tel"></label></div>
+ <p class="note"><span class="tag t-rojo">PROTOTIPO</span> No envíes datos reales; aquí no se guarda nada.</p>
  <button class="btn b-rojo">Enviar solicitud</button></form>
- <div><div class="out" id="encOut" aria-live="polite"></div><div class="card" style="margin-top:14px"><b>Cómo sigue</b><ol style="padding-left:18px;margin:.4em 0 0;color:var(--mut);font-size:.9rem"><li>El artista confirma precio y fecha en 48 h.</li><li>Pagas 50% de anticipo; ${esc(M.nombre)} lo custodia.</li><li>Recibes avances por WhatsApp.</li><li>Pagas el resto y te la entregamos con su certificado.</li></ol></div></div></div></section>`;}
+ <div><div class="out" id="encOut" aria-live="polite"></div><p class="note" style="margin-top:10px">Sin cargos extra. 10% de cada venta va a donaciones.</p></div></div></section>`;}
+function fotosEnc(){const i=$('#enc-fotos'),n=i&&i.files?i.files.length:0;const p=$('#enc-fotos-n');if(p)p.textContent=(n?n+(n===1?' foto elegida':' fotos elegidas'):'Ninguna foto elegida')+'. Prototipo: las fotos no se envían.';}
 function estEnc(){const f=$('#encf');if(!f)return;const a=(+f.w.value||0)*(+f.h.value||0)/1e4;const lo=Math.max(300,Math.round(a*700/50)*50),hi=Math.round(lo*1.6/50)*50;
  $('#encOut').innerHTML=`<div style="font-size:.8rem">RANGO ORIENTATIVO PARA ${esc(f.w.value)}×${esc(f.h.value)} CM</div><div class="big">${usd(lo)} – ${usd(hi)}</div><p style="font-size:.8rem;margin:.6em 0 0">Estimado de ejemplo según tamaño. El artista fija el precio final. Anticipo: ${usd(lo/2)} – ${usd(hi/2)}.</p>`;}
-function sendEnc(e){e.preventDefault();const f=e.target;ENC.push({a:f.a.value,m:f.w.value+'×'+f.h.value,b:+f.b.value,n:f.n.value});f.reset();estEnc();toast('SOLICITUD ENVIADA A '+ENC[ENC.length-1].a,'Te escribimos por WhatsApp en menos de 48 h.');}
+function sendEnc(e){e.preventDefault();const f=e.target;ENC.push({a:f.a.value,m:f.w.value+'×'+f.h.value,b:+f.b.value,n:f.n.value,col:[f.c1.value,f.c2.value,f.c3.value],fotos:f.fotos.files?f.fotos.files.length:0});f.reset();estEnc();fotosEnc();toast('SOLICITUD ENVIADA A '+ENC[ENC.length-1].a,'Te escribimos por WhatsApp en menos de 48 h.');}
 let ENC=[];
 window.minNext_=n=>minNext(LOTS.find(x=>x.n===n));
 function ago(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'AHORA':m<60?'HACE '+m+' MIN':'HACE '+Math.round(m/60)+' H';}
@@ -881,64 +1153,173 @@ function certHTML(l){return `<div class="cert" aria-label="Certificado de autent
   <div style="margin-top:8px">ESTADO: ${l.estado.toUpperCase()}</div><div>VERIFICA ESTE CÓDIGO EN LA WEB › VERIFICAR CERTIFICADO</div>
   <div class="firma">FIRMA DEL ARTISTA</div><div class="sello">${esc(M_UP)}<br>OBRA<br>ORIGINAL</div></div>`;}
 
-function vComo(){return `<section class="wrap"><h2 class="sec">CÓMO FUNCIONA</h2><p class="sub">Reglas claras antes de pujar. Sin letra pequeña.</p>
+// Solo para el comprador: aquí no va el reparto del artista ni de la plataforma.
+function vComoComprar(){return `<section class="wrap"><h1 class="sec">CÓMO COMPRAR</h1><p class="sub">Todo lo que necesitas saber para comprar una obra. Sin letra pequeña. Sin cargos extra. 10% de cada venta va a donaciones.</p>
+ <h2 class="sec">EN 4 PASOS</h2><div class="steps s4">${PASOS.map((s,i)=>`<div class="step"><b>${pad(i+1)}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div>
+ <h2 class="sec">REGLAS DE LA SUBASTA</h2>
  <div class="scroll"><table class="t stack"><thead><tr><th>Regla</th><th>Cómo es</th></tr></thead><tbody>
  <tr><td>Paleta anónima</td><td>Te registras con nombre y WhatsApp; públicamente eres POSTOR #XX.</td></tr>
- <tr><td>Incrementos</td><td>Hasta $499: $25 · de $500 a $999: $50 · desde $1.000: $100.</td></tr>
+ <tr><td>Incrementos</td><td>Hasta ${usd(499)}: ${usd(25)} · de ${usd(500)} a ${usd(999)}: ${usd(50)} · desde ${usd(1000)}: ${usd(100)}.</td></tr>
  <tr><td>Cierre escalonado</td><td>Un lote cierra cada ${R.escalonadoMin} minutos para que puedas seguirlos todos.</td></tr>
  <tr><td>Cierre extendido</td><td>Una puja en los últimos ${R.antiSnipingMin} minutos suma ${R.extensionMin} minutos más al lote.</td></tr>
- <tr><td>Sin cargos extra</td><td>Pagas el precio de martillo y nada más. De cada $100: $55 van al artista, $35 a ${esc(M.nombre)} y $10 al programa La Guaira.</td></tr>
+ <tr><td>Sin cargos extra</td><td>Pagas el precio de martillo y nada más.</td></tr>
+ <tr><td>Si el ganador no paga</td><td>Tiene ${R.horasPago} horas. Si no paga, el lote pasa al segundo postor con su última puja.</td></tr>
  <tr><td>Después del Drop</td><td>Las obras sin pujas quedan a la venta a su precio base hasta el siguiente Drop.</td></tr>
- <tr><td>Encargos</td><td>Puedes pedirle una obra a medida a un artista fundador; ${esc(M.nombre)} coordina precio, anticipo y entrega.</td></tr>
- <tr><td>Pago</td><td>${R.horasPago} horas después del cierre. Pago Móvil, transferencia nacional, Zelle, USDT o transferencia internacional.</td></tr>
- <tr><td>Custodia</td><td>${esc(M.nombre)} guarda el pago y se lo entrega al artista cuando confirmas que recibiste la obra.</td></tr>
- <tr><td>Si el ganador no paga</td><td>El lote pasa al segundo postor con su última puja.</td></tr>
- <tr><td>Entrega</td><td>Caracas, Valencia y Maracay coordinada por ${esc(M.nombre)}; otras ciudades se cotizan. Por ahora solo envíos nacionales.</td></tr>
- <tr><td>Certificado</td><td>Papel factura con tinta roja, firmado por el artista y sellado, con código verificable en la web.</td></tr>
- </tbody></table></div></section>`;}
+ </tbody></table></div>
+ <div class="cards2" style="margin-top:22px">
+  <div class="card"><h3>MÉTODOS DE PAGO</h3><ul style="padding-left:18px;margin:.6em 0 0"><li>Pago Móvil</li><li>Transferencia en bolívares</li><li>Zelle</li><li>USDT</li></ul><p class="note">Tienes ${R.horasPago} horas después del cierre o de la compra para pagar.</p></div>
+  <div class="card"><h3>CUSTODIA DEL PAGO</h3><p class="note" style="margin:.6em 0 0">Le pagas a ${esc(M.nombre)}. ${esc(M.nombre)} guarda el pago y se lo libera al artista cuando confirmas que recibiste la obra.</p></div>
+  <div class="card"><h3>ENVÍOS</h3><p class="note" style="margin:.6em 0 0">Solo envíos nacionales. En Caracas, Valencia y Maracay la entrega la coordina ${esc(M.nombre)}. A otras ciudades, el envío se cotiza.</p></div>
+  <div class="card"><h3>CERTIFICADO</h3><p class="note" style="margin:.6em 0 0">Cada obra lleva un certificado en papel con tinta roja, firmado por el artista y sellado, con un código que puedes verificar en la web.</p><p><a class="btn b-line" href="#verificar">Verificar certificado</a></p></div>
+ </div>
+ <h2 class="sec">PREGUNTAS FRECUENTES</h2>
+ ${[['¿Hay cargos extra?','No. Pagas el precio de la obra (tu puja ganadora o el precio fijo) y nada más.'],
+   ['¿Qué pasa si gano y no pago en '+R.horasPago+' h?','Pierdes el lote: pasa al segundo postor con su última puja.'],
+   ['¿Qué es el cierre extendido?','Si alguien puja en los últimos '+R.antiSnipingMin+' minutos de un lote, ese lote suma '+R.extensionMin+' minutos más. Así nadie gana por pujar en el último segundo.'],
+   ['¿Se publica mi nombre?','No. En el libro de pujas apareces como POSTOR #XX. Tu nombre y tu WhatsApp solo los usamos para cobrarte y entregarte la obra.'],
+   ['¿Puedo devolver la obra?','Borrador: política por confirmar.'],
+   ['¿Hacen envíos fuera de Venezuela?','Por ahora no. Solo envíos nacionales.'],
+   ['¿Cómo sé que la obra es original?','Cada obra lleva un certificado con código. Escríbelo en Verificar certificado para comprobarlo.']]
+  .map(([q,r])=>`<details class="faq"><summary>${esc(q)}</summary><p>${esc(r)}</p></details>`).join('')}</section>`;}
 
-function vGuaira(){const tot=LOTS.reduce((a,l)=>a+actual(l),0)*R.guaira;
- return `<section class="wrap"><h2 class="sec">10% LA GUAIRA</h2><p class="sub">Programa de impacto. <b style="color:var(--pap)">En definición:</b> el mecanismo de recaudación, la ejecución y el respaldo legal se cierran antes del Drop #01.</p>
- <div class="kpis"><div class="kpi"><b>${usd(tot)}</b><span>Equivaldría el 10% con las pujas actuales del Drop #01</span></div><div class="kpi"><b>${Math.round(R.guaira*100)}%</b><span>Del precio de cada obra vendida (subasta, precio fijo o encargo)</span></div><div class="kpi"><b>Por definir</b><span>Quién lo ejecuta en terreno</span></div><div class="kpi"><b>Por definir</b><span>Cómo se rinden cuentas</span></div></div>
- <p class="note">Mientras no esté definido, esta página no promete montos, lugares ni beneficiarios.</p></section>`;}
+// Donaciones: sin cifras inventadas. Se publican cuando existan.
+function vDonaciones(){
+ return `<section class="wrap"><h1 class="sec">DONACIONES</h1><p class="frase-drop">10% de cada venta va a donaciones.</p>
+ <p class="sub">Aplica a todo lo que se vende en ${esc(M.nombre)}: subasta, precio fijo o encargo. El comprador no paga nada extra.</p>
+ <h2 class="sec">PROGRAMA ACTUAL: LA GUAIRA</h2><p class="sub">Emergencia en La Guaira. El mecanismo de donación, quién lo ejecuta en terreno y cómo se rinden cuentas se definen antes de anunciarlo.</p>
+ <div class="cards2"><div class="card"><h3>CUÁNTO SE HA DONADO</h3><p class="prox"><span class="tag t-pap">PRÓXIMAMENTE</span></p></div>
+  <div class="card"><h3>A QUIÉN</h3><p class="prox"><span class="tag t-pap">PRÓXIMAMENTE</span></p></div>
+  <div class="card"><h3>COMPROBANTES</h3><p class="prox"><span class="tag t-pap">PRÓXIMAMENTE</span></p></div></div>
+ <p class="note" style="margin-top:14px">Mientras no esté definido, esta página no promete montos, lugares ni beneficiarios.</p></section>`;}
 
 function vVerificar(q){const l=q?LOTS.find(x=>x.code===q.toUpperCase().trim()):null;
- return `<section class="wrap"><h2 class="sec">VERIFICAR CERTIFICADO</h2><p class="sub">Escribe el código impreso en el certificado de tu obra (ejemplo: PLT-01-L01).</p>
+ return `<section class="wrap"><h1 class="sec">VERIFICAR CERTIFICADO</h1><p class="sub">Escribe el código impreso en el certificado de tu obra (ejemplo: PLT-01-L01). Las obras a precio fijo y de portafolio reciben su código al venderse.</p>
  <form class="inp" style="max-width:520px" onsubmit="event.preventDefault();setVQ(this.q.value)"><input name="q" value="${esc(q||'')}" placeholder="PLT-01-L01" aria-label="Código del certificado"><button class="btn b-rojo">Verificar</button></form>
  ${q?(l?`<div class="card" style="margin-top:18px;max-width:620px;border-color:var(--cian)"><span class="tag t-cian">✓ CERTIFICADO VÁLIDO</span><h3 style="margin-top:8px">${esc(l.title.toUpperCase())}</h3><p class="mono" style="font-size:.85rem">${esc(l.code)} · ${esc(l.artist)} · ${esc(l.specs)}<br>Drop #01 · Lote #${pad(l.n)} · Estado: ${esc(l.estado)}</p></div>`
  :`<div class="card" style="margin-top:18px;max-width:620px;border-color:var(--rojo)"><span class="tag t-rojo">✕ NO ENCONTRADO</span><p>Ese código no corresponde a ninguna obra de ${esc(M.nombre)}. Si lo ves en un certificado, escríbenos antes de comprar.</p></div>`):''}</section>`;}
 
-function vPostular(){return `<section class="wrap"><h2 class="sec">PARA ARTISTAS</h2><p class="sub">Publicar no cuesta nada. Si la obra se vende, recibes ${Math.round(R.artista*100)}% del precio; ${Math.round(R.plataforma*100)}% es para ${esc(M.nombre)} y ${Math.round(R.guaira*100)}% para La Guaira. Antes de fijar tu precio base, calcula tu piso.</p>
- <div class="calc"><form id="calcf" onsubmit="event.preventDefault()">
-  <div class="row" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-  <label class="f">Lienzo y bastidor ($)<input name="l" type="number" value="45" step="1"></label><label class="f">Pinturas ($)<input name="p" type="number" value="25" step="1"></label>
-  <label class="f">Barniz y otros ($)<input name="o" type="number" value="8" step="1"></label><label class="f">Embalaje ($)<input name="e" type="number" value="12" step="1"></label>
-  <label class="f">Horas de trabajo<input name="h" type="number" value="30"></label><label class="f">Tu tarifa mínima por hora ($)<input name="r" type="number" value="6" step="0.5"></label></div>
-  <label class="f">Precio base que piensas poner ($)<input name="q" type="number" value="600"></label></form>
-  <div class="out" id="calcOut" aria-live="polite"></div></div></section>`;}
-function calc(){const f=$('#calcf');if(!f)return;const v=k=>+f[k].value||0;const mat=v('l')+v('p')+v('o')+v('e'),tiempo=v('h')*v('r'),neto=mat+tiempo;
- const ded=R.plataforma+R.guaira;const piso=neto/(1-ded);const q=v('q');const recibe=q*(1-ded);
+/* ================= Vende tu obra (#vende-tu-obra) =================
+   Reparto 45/45/10: de cada venta, 45% al artista, 45% a la plataforma, 10% a donaciones. El comprador no paga cargos extra.
+   No hay precio de reserva. */
+let PMODO='arranca'; // pestaña del precio: 'arranca' (precio de salida) o 'recibir' (lo que quiere recibir el artista)
+// "Cuánto quiero recibir" X → precio de salida = X ÷ 0,45, redondeado HACIA ARRIBA a múltiplo de US$5,
+// para que el artista reciba al menos X y el precio quede redondo.
+// (el -1e-9 evita que un error de coma flotante, p. ej. 90/0,45 = 200,00000000000003, suba un escalón de más)
+const salidaPara=x=>Math.max(0,Math.ceil(x/R.artista/5-1e-9)*5);
+const pct=v=>Math.round(v*100)+'%';
+function vVende(){return `<section class="wrap"><h1 class="sec">VENDE TU OBRA</h1>
+ <p class="sub" style="max-width:760px">Publicar no cuesta nada. De cada venta: <b style="color:var(--pap)">${pct(R.artista)} para ti</b>, ${pct(R.plataforma)} para la plataforma (fotos, promoción, cobro, custodia del pago y entrega) y ${pct(R.guaira)} para donaciones. El comprador no paga cargos extra.</p>
+ <p class="note"><span class="tag t-rojo">PROTOTIPO</span> No envíes datos reales. Aquí no se guarda nada.</p>
+ <form id="vendef" novalidate>
+ <fieldset class="paso"><legend>1. Tú</legend>
+  <div class="g2"><label class="f">Nombre artístico<input name="nom" required autocomplete="nickname"></label><label class="f">Ciudad<input name="ciu" required autocomplete="address-level2"></label>
+  <label class="f">Instagram<input name="ig" placeholder="@tu_usuario" autocapitalize="off"></label><label class="f">WhatsApp<input name="wa" required inputmode="tel" placeholder="+58 4xx xxx xxxx" autocomplete="tel"></label></div></fieldset>
+ <fieldset class="paso"><legend>2. La obra</legend>
+  <label class="f">De 3 a 5 fotos: frente, detalle y reverso<input name="fotos" id="vf-fotos" type="file" accept="image/*" multiple required aria-describedby="vf-fotos-n vf-fotos-err"></label>
+  <p class="note" id="vf-fotos-n" style="margin:0">Ninguna foto elegida. Prototipo: las fotos no se envían.</p><p class="err" id="vf-fotos-err" role="alert"></p>
+  <div class="g2"><label class="f">Título<input name="tit" required></label><label class="f">Año<input name="anio" type="number" inputmode="numeric" min="1950" max="2026" value="2026" required></label>
+  <label class="f">Ancho (cm)<input name="an" type="number" inputmode="numeric" min="5" required></label><label class="f">Alto (cm)<input name="al" type="number" inputmode="numeric" min="5" required></label></div>
+  <label class="f">Técnica<input name="tec" required placeholder="Ej.: acrílico sobre lienzo"></label>
+  <label class="f">Una frase sobre la obra<textarea name="fra" rows="2" maxlength="200" placeholder="Qué es y de dónde sale"></textarea></label></fieldset>
+ <fieldset class="paso"><legend>3. Cómo la quieres vender</legend><div class="radios">
+  <label><input type="radio" name="modo" value="subasta" checked> En subasta (en un Drop)</label>
+  <label><input type="radio" name="modo" value="fijo"> A precio fijo</label>
+  <label><input type="radio" name="modo" value="exhibicion"> Solo exhibición (no está a la venta)</label></div></fieldset>
+ <fieldset class="paso" id="vf-precio"><legend>4. El precio</legend>
+  <p class="note" id="vf-precio-nota" style="margin:0 0 6px" hidden>Solo exhibición: no hace falta precio.</p>
+  <div class="tabs" role="tablist" aria-label="Cómo quieres poner el precio">
+   <button type="button" role="tab" id="tab-arranca" data-modo="arranca" aria-controls="pp-panel" aria-selected="${PMODO==='arranca'}" tabindex="${PMODO==='arranca'?0:-1}">Desde cuánto arranca</button>
+   <button type="button" role="tab" id="tab-recibir" data-modo="recibir" aria-controls="pp-panel" aria-selected="${PMODO==='recibir'}" tabindex="${PMODO==='recibir'?0:-1}">Cuánto quiero recibir</button></div>
+  <div role="tabpanel" id="pp-panel" aria-labelledby="tab-${PMODO}">
+   <label class="f"><span id="pp-lbl">${PMODO==='arranca'?'Precio de salida (US$)':'Lo que quieres recibir (US$)'}</span><input id="pp-in" name="precio" type="number" inputmode="numeric" min="1" step="1" value="${PMODO==='arranca'?1000:450}"></label></div>
+  <div class="reparto-vivo" id="pp-out" aria-live="polite"></div>
+  <p class="note">La curaduría revisa el precio y puede sugerir ajustarlo antes del Drop.</p>
+  <details class="ayuda"><summary>¿No sabes cuánto pedir? Te ayudamos</summary><div>
+   <p class="note">Suma tus costos y tu tiempo. Te decimos el precio mínimo para no perder.</p>
+   <div class="calc" id="calcf">
+    <div class="g2">
+    <label class="f">Lienzo y bastidor (US$)<input name="c_l" type="number" value="45" step="1"></label><label class="f">Pinturas (US$)<input name="c_p" type="number" value="25" step="1"></label>
+    <label class="f">Barniz y otros (US$)<input name="c_o" type="number" value="8" step="1"></label><label class="f">Embalaje (US$)<input name="c_e" type="number" value="12" step="1"></label>
+    <label class="f">Horas de trabajo<input name="c_h" type="number" value="30"></label><label class="f">Tu tarifa mínima por hora (US$)<input name="c_r" type="number" value="6" step="0.5"></label>
+    <label class="f" style="grid-column:1/-1">Precio de salida que piensas poner (US$)<input name="c_q" type="number" value="600"></label></div>
+    <div><div class="out" id="calcOut" aria-live="polite"></div><button type="button" class="btn b-line" id="calc-usar" style="margin-top:10px">Usar este precio</button></div></div></div></details>
+ </fieldset>
+ <fieldset class="paso"><legend>5. Cómo quieres cobrar</legend><div class="radios">
+  <label><input type="radio" name="cobro" value="pm" checked> Pago Móvil o transferencia en bolívares</label>
+  <label><input type="radio" name="cobro" value="zelle"> Zelle</label>
+  <label><input type="radio" name="cobro" value="usdt"> USDT</label>
+  <label><input type="radio" name="cobro" value="otro"> Otro</label></div>
+  <label class="f" id="vf-otro-l" hidden>¿Cuál?<input name="otro" id="vf-otro"></label></fieldset>
+ <fieldset class="paso"><legend>6. Condiciones</legend>
+  <ul style="padding-left:18px;margin:0 0 8px;color:var(--mut);font-size:.92rem">
+   <li>Reparto ${Math.round(R.artista*100)}/${Math.round(R.plataforma*100)}/${Math.round(R.guaira*100)}: de cada venta, ${pct(R.artista)} para ti, ${pct(R.plataforma)} para la plataforma y ${pct(R.guaira)} para donaciones.</li>
+   <li>Exclusividad: mientras la obra está en ${esc(M.nombre)}, no la vendes por otro lado.</li>
+   <li><span class="tag t-rojo">BORRADOR · POR CONFIRMAR</span> Entrega: tú entregas la obra embalada en Caracas, Valencia o Maracay, y ${esc(M.nombre)} coordina la entrega al comprador.</li></ul>
+  <label class="chk"><input type="checkbox" name="acepto" required> <span>Acepto estas condiciones.</span></label></fieldset>
+ <button class="btn b-rojo">Enviar mi obra</button>
+ <p class="note">Prototipo: no se guarda nada.</p></form></section>`;}
+// Texto del reparto en vivo, con los números calculados.
+function precioVivo(){const f=$('#vendef');if(!f)return;const modo=(f.querySelector('[name=modo]:checked')||{}).value||'subasta';
+  const exh=modo==='exhibicion',fs=$('#vf-precio');fs.querySelectorAll('input,button,select,textarea').forEach(x=>x.disabled=exh);$('#vf-precio-nota').hidden=!exh;
+  const out=$('#pp-out');if(exh){out.innerHTML='Solo exhibición: la obra se muestra en tu página y no tiene precio.';return;}
+  const v=Math.max(0,+$('#pp-in').value||0);if(!v){out.innerHTML='Escribe un monto para ver cuánto te llega.';return;}
+  const P=PMODO==='arranca'?v:salidaPara(v),art=P*R.artista,plat=P*R.plataforma,don=P*R.guaira,P2=P*1.5;
+  // En "Cuánto quiero recibir" la primera frase ya dice el precio de salida: no se repite.
+  const rec=PMODO==='recibir';
+  out.innerHTML=modo==='fijo'
+   ?`${rec?`Para que te lleguen al menos ${usd(v)}, tu obra debe venderse en <b>${usd(P)}</b>. `:`Tu obra se vende en: <b>${usd(P)}</b>. `}Cuando se venda, a ti te llegan <b>${usd(art)}</b> (${pct(R.artista)}). ${usd(plat)} son para la plataforma (fotos, promoción, cobro, custodia y entrega) y ${usd(don)} para donaciones.`
+   :`${rec?`Para que te lleguen al menos ${usd(v)}, tu obra debe arrancar en <b>${usd(P)}</b>. `:`Tu obra arranca en: <b>${usd(P)}</b>. `}Si se vende en ese precio, a ti te llegan <b>${usd(art)}</b> (${pct(R.artista)}). ${usd(plat)} son para la plataforma (fotos, promoción, cobro, custodia y entrega) y ${usd(don)} para donaciones. Si las pujas suben, tú ganas más: a ${usd(P2)} te llegan ${usd(P2*R.artista)}.`;}
+function ponerModo(m,foco){const a=$('#tab-arranca'),r=$('#tab-recibir'),i=$('#pp-in');
+  // Al cambiar de pestaña se convierte el monto para que hable de la misma obra (US$1.000 de salida ↔ US$450 para ti).
+  if(m!==PMODO&&i&&+i.value>0)i.value=m==='recibir'?Math.round(+i.value*R.artista):salidaPara(+i.value);
+  PMODO=m;
+  [a,r].forEach(t=>{const on=t.dataset.modo===m;t.setAttribute('aria-selected',String(on));t.tabIndex=on?0:-1;});
+  $('#pp-panel').setAttribute('aria-labelledby','tab-'+m);$('#pp-lbl').textContent=m==='arranca'?'Precio de salida (US$)':'Lo que quieres recibir (US$)';
+  if(foco)(m==='arranca'?a:r).focus();precioVivo();}
+// lo mínimo que el artista necesita recibir (materiales + tiempo)
+function calcNeto(){const f=$('#calcf');if(!f)return 0;const v=k=>+(f.querySelector('[name="c_'+k+'"]')||{}).value||0;
+  return v('l')+v('p')+v('o')+v('e')+v('h')*v('r');}
+function calc(){const f=$('#calcf');if(!f)return;const v=k=>+(f.querySelector('[name="c_'+k+'"]')||{}).value||0;const mat=v('l')+v('p')+v('o')+v('e'),tiempo=v('h')*v('r'),neto=mat+tiempo;
+ const q=v('q');const recibe=q*R.artista;
  $('#calcOut').innerHTML=`<div style="font-size:.8rem">TU NETO MÍNIMO POR OBRA</div><div class="big">${usd(neto)}</div><div style="font-size:.78rem">Materiales ${usd(mat)} + tiempo ${usd(tiempo)}</div>
- <div style="border-top:1px dashed rgba(11,11,11,.4);margin:12px 0;padding-top:12px;font-size:.8rem">PRECIO BASE MÍNIMO (SUBASTA O PRECIO FIJO)</div><div class="big red">${usd(piso)}</div>
- <p style="font-size:.82rem;margin:12px 0 0">Si tu obra se vende en ${usd(q)}, recibes <b>${usd(recibe)}</b> (${Math.round((1-ded)*100)}% del precio). ${recibe>=neto?'Estás por encima de tu piso: ganas '+usd(recibe-neto)+'.':'Estás por debajo de tu piso: pierdes '+usd(neto-recibe)+'.'}</p>`;}
+ <div style="border-top:1px dashed rgba(11,11,11,.4);margin:12px 0;padding-top:12px;font-size:.8rem">PRECIO DE SALIDA MÍNIMO (SUBASTA O PRECIO FIJO)</div><div class="big red">${usd(salidaPara(neto))}</div>
+ <p style="font-size:.82rem;margin:12px 0 0">Si tu obra se vende en ${usd(q)}, recibes <b>${usd(recibe)}</b> (${pct(R.artista)} del precio). ${Math.round(recibe)===Math.round(neto)?'Cubres justo tu piso: no ganas ni pierdes.':recibe>neto?'Estás por encima de tu piso: ganas '+usd(recibe-neto)+'.':'Estás por debajo de tu piso: pierdes '+usd(neto-recibe)+'.'}</p>`;}
+function fotosVende(){const i=$('#vf-fotos'),n=i.files?i.files.length:0;$('#vf-fotos-n').textContent=(n?n+(n===1?' foto elegida':' fotos elegidas'):'Ninguna foto elegida')+'. Prototipo: las fotos no se envían.';
+  const ok=n>=3&&n<=5;if(ok||!n){$('#vf-fotos-err').textContent='';i.removeAttribute('aria-invalid');}return ok;}
+function initVende(){const f=$('#vendef');if(!f)return;
+  f.addEventListener('input',e=>{if(e.target.closest('#calcf'))calc();else precioVivo();});
+  f.addEventListener('change',e=>{const t=e.target;if(t.name==='modo')precioVivo();
+    if(t.name==='cobro'){const o=t.value==='otro';$('#vf-otro-l').hidden=!o;$('#vf-otro').required=o;}
+    if(t.id==='vf-fotos')fotosVende();});
+  const tl=f.querySelector('[role=tablist]');
+  tl.addEventListener('click',e=>{const t=e.target.closest('[role=tab]');if(t)ponerModo(t.dataset.modo);});
+  tl.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();
+    ponerModo(e.key==='Home'?'arranca':e.key==='End'?'recibir':(PMODO==='arranca'?'recibir':'arranca'),true);});
+  $('#calc-usar').addEventListener('click',()=>{const p=salidaPara(calcNeto());if(!p)return;ponerModo('arranca');$('#pp-in').value=p;precioVivo();toast('PRECIO DE SALIDA: '+usd(p),'Lo pusimos en el campo de precio. Puedes cambiarlo.');});
+  f.addEventListener('submit',e=>{e.preventDefault();const fi=$('#vf-fotos'),n=fi.files?fi.files.length:0;
+    if(n<3||n>5){$('#vf-fotos-err').textContent=n>5?'Elige como máximo 5 fotos.':'Elige al menos 3 fotos: frente, detalle y reverso.'+(n?' Llevas '+n+'.':'');fi.setAttribute('aria-invalid','true');fi.focus();return;}
+    if(!f.checkValidity()){f.reportValidity();return;}
+    f.reset();PMODO='arranca';ponerModo('arranca');$('#pp-in').value=1000;fotosVende();$('#vf-otro-l').hidden=true;$('#vf-otro').required=false;precioVivo();calc();scrollTo(0,0);
+    toast('Recibimos tu obra. La curaduría te escribe por WhatsApp.','Prototipo: no se guardó nada. No envíes datos reales.');});
+  precioVivo();calc();}
 
 function vPanel(){
  const rows=LOTS.map(l=>{const h=lead(l)||(l.estado==='Vendido a precio fijo'?l.base:0);const sp=h?guairaSplit(h):null;return{l,h,sp};});
  const sold=rows.filter(r=>r.h);const s=k=>sold.reduce((a,r)=>a+r.sp[k],0);const ham=sold.reduce((a,r)=>a+r.h,0);
  const costos=(46.5+LOTS.length*3)*1.10;
  return `<section class="wrap"><h2 class="sec">PANEL INTERNO · DROP #01</h2><p class="sub">Vista de Ricardo y Cristhian. Cifras con las pujas líderes actuales; todo simulado.</p>
- <p class="note">Reparto aprobado el 2026-12-09: de cada $100, $55 al artista, $35 a ${esc(M.nombre)} y $10 a La Guaira. Sin cargos extra al comprador.</p>
- <div class="kpis"><div class="kpi"><b>${usd(s('comprador'))}</b><span>Pagan los compradores</span></div><div class="kpi"><b>${usd(s('artista'))}</b><span>Reciben los artistas</span></div><div class="kpi"><b>${usd(s('guaira'))}</b><span>Programa La Guaira</span></div><div class="kpi"><b>${usd(s('plat')-costos)}</b><span>Le queda a ${esc(M.nombre)} después de costos del mes (${usd(costos)})</span></div></div>
- <div class="scroll"><table class="t stack"><thead><tr><th>Lote</th><th>Artista</th><th class="n">Martillo</th><th class="n">Paga comprador</th><th class="n">Artista</th><th class="n">La Guaira</th><th class="n">${esc(M.nombre)}</th><th>Cierre</th><th>Estado</th></tr></thead><tbody>
+ <p class="note">Reparto aprobado el 2026-12-11 (45/45/10): de cada venta, ${pct(R.artista)} al artista, ${pct(R.plataforma)} a ${esc(M.nombre)} y ${pct(R.guaira)} a donaciones (programa actual: La Guaira). Sin cargos extra al comprador.</p>
+ <div class="kpis"><div class="kpi"><b>${usd(s('comprador'))}</b><span>Pagan los compradores</span></div><div class="kpi"><b>${usd(s('artista'))}</b><span>Reciben los artistas</span></div><div class="kpi"><b>${usd(s('guaira'))}</b><span>Donaciones (programa La Guaira)</span></div><div class="kpi"><b>${usd(s('plat')-costos)}</b><span>Le queda a ${esc(M.nombre)} después de costos del mes (${usd(costos)})</span></div></div>
+ <div class="scroll"><table class="t stack"><thead><tr><th>Lote</th><th>Artista</th><th class="n">Martillo</th><th class="n">Paga comprador</th><th class="n">Artista</th><th class="n">Donaciones</th><th class="n">${esc(M.nombre)}</th><th>Cierre</th><th>Estado</th></tr></thead><tbody>
  ${rows.map(({l,h,sp})=>`<tr><td>#${pad(l.n)} ${esc(l.title)}</td><td>${esc(l.artist)}</td><td class="n">${h?usd(h):'—'}</td><td class="n">${sp?usd(sp.comprador):'—'}</td><td class="n">${sp?usd(sp.artista):'—'}</td><td class="n">${sp?usd(sp.guaira):'—'}</td><td class="n">${sp?usd(sp.plat):'—'}</td><td class="mono" data-cd="${l.n}">${fmt(l.end-Date.now())}</td>
  <td><select class="st" onchange="setEstado(${l.n},this.value)" aria-label="Estado del lote ${l.n}">${['En subasta','Adjudicado · esperando pago','Pago verificado (en custodia)','Entregado','Pagado al artista','No pagó · pasa al 2.º postor','A la venta (precio fijo)','Vendido a precio fijo'].map(o=>`<option ${o===l.estado?'selected':''}>${o}</option>`).join('')}</select></td></tr>`).join('')}
  <tr><td><b>Total</b></td><td></td><td class="n"><b>${usd(ham)}</b></td><td class="n"><b>${usd(s('comprador'))}</b></td><td class="n"><b>${usd(s('artista'))}</b></td><td class="n"><b>${usd(s('guaira'))}</b></td><td class="n"><b>${usd(s('plat'))}</b></td><td></td><td></td></tr>
  </tbody></table></div>
  <h3 style="margin-top:22px">Encargos recibidos</h3><div class="scroll"><table class="t stack"><thead><tr><th>Artista</th><th>Medidas</th><th class="n">Presupuesto</th><th>Cliente</th></tr></thead><tbody>${ENC.map(e=>`<tr><td>${esc(e.a)}</td><td>${esc(e.m)} cm</td><td class="n">${usd(e.b)}</td><td>${esc(e.n)}</td></tr>`).join('')||'<tr><td colspan="4" class="note">Sin solicitudes todavía (prueba la página Encargos).</td></tr>'}</tbody></table></div>
- <h3 style="margin-top:22px">Portafolio vendido a precio fijo</h3><div class="scroll"><table class="t stack"><thead><tr><th>Obra</th><th>Artista</th><th class="n">Precio</th><th class="n">Artista</th><th class="n">La Guaira</th><th class="n">${esc(M.nombre)}</th></tr></thead><tbody>${OBRAS().filter(o=>o.estado==='Vendido a precio fijo').map(o=>{const sp=guairaSplit(o.precio);return `<tr><td>${esc(o.id)} ${esc(o.title)}</td><td>${esc(o.autor)}</td><td class="n">${usd(o.precio)}</td><td class="n">${usd(sp.artista)}</td><td class="n">${usd(sp.guaira)}</td><td class="n">${usd(sp.plat)}</td></tr>`;}).join('')||'<tr><td colspan="6" class="note">Sin ventas de portafolio todavía (prueba "A precio fijo" en el inicio).</td></tr>'}</tbody></table></div>
+ <h3 style="margin-top:22px">Portafolio vendido a precio fijo</h3><div class="scroll"><table class="t stack"><thead><tr><th>Obra</th><th>Artista</th><th class="n">Precio</th><th class="n">Artista</th><th class="n">Donaciones</th><th class="n">${esc(M.nombre)}</th></tr></thead><tbody>${OBRAS().filter(o=>o.estado==='Vendido a precio fijo').map(o=>{const sp=guairaSplit(o.precio);return `<tr><td>${esc(o.id)} ${esc(o.title)}</td><td>${esc(o.autor)}</td><td class="n">${usd(o.precio)}</td><td class="n">${usd(sp.artista)}</td><td class="n">${usd(sp.guaira)}</td><td class="n">${usd(sp.plat)}</td></tr>`;}).join('')||'<tr><td colspan="6" class="note">Sin ventas de portafolio todavía (prueba "A precio fijo" en el inicio).</td></tr>'}</tbody></table></div>
  <h3 style="margin-top:22px">Lista de espera · próximo Drop</h3><div class="scroll"><table class="t stack"><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Ciudad</th><th>Cuándo</th></tr></thead><tbody>${WAIT.map(w=>`<tr><td>${esc(w.n)}</td><td>${esc(w.w)}</td><td>${esc(w.c)}</td><td>${ago(w.t)}</td></tr>`).join('')||'<tr><td colspan="4" class="note">Nadie todavía (prueba el formulario "Próximo Drop" en el inicio).</td></tr>'}</tbody></table></div>
  <div class="row" style="margin-top:14px"><button class="btn b-line" onclick="acelerar()">Probar cierre: primer lote cierra en 90 s</button><button class="btn b-line" onclick="cerrarTodo()">Cerrar el Drop ahora</button></div>
- <p class="note">Reparto: artista ${Math.round(R.artista*100)}%, ${esc(M.nombre)} ${Math.round(R.plataforma*100)}%, La Guaira ${Math.round(R.guaira*100)}%. Costos del mes: infraestructura $46.5 + certificados $3 por lote + colchón de 10%. No incluye el tiempo de ustedes ni publicidad (la Fase 1 es orgánica).</p></section>`;}
+ <p class="note">Reparto: artista ${pct(R.artista)}, ${esc(M.nombre)} ${pct(R.plataforma)}, donaciones ${pct(R.guaira)} (programa actual: La Guaira). Costos del mes: infraestructura US$46,5 + certificados US$3 por lote + colchón de 10%. No incluye el tiempo de ustedes ni publicidad (la Fase 1 es orgánica).</p></section>`;}
 window.setEstado=(n,v)=>{LOTS.find(x=>x.n===n).estado=v;toast('LOTE #'+pad(n)+': '+v.toUpperCase());};
 window.acelerar=()=>{LOTS.forEach((l,i)=>l.end=Date.now()+90e3+i*R.escalonadoMin*60e3);toast('MODO PRUEBA','El lote #01 cierra en 90 s. Puja en los últimos 2 min para ver la extensión.');render();};
 window.cerrarTodo=()=>{LOTS.forEach(l=>{l.end=Date.now()-1;if(l.estado==='En subasta')l.estado=l.bids.length?'Adjudicado · esperando pago':'A la venta (precio fijo)';});
@@ -959,9 +1340,9 @@ function puede3D(){
   if(cel&&((n&&n<=4)||(m&&m<=2)))return false;
   try{const c=document.createElement('canvas');return !!(window.WebGL2RenderingContext&&c.getContext('webgl2'));}catch(e){return false;}
 }
-/* ================= Casa de los artistas (#artistas): recorrido 3D =================
+/* ================= Casa de los artistas (#casa): recorrido 3D =================
    El motor (mvp/3d/platabanda3d.js) va copiado tal cual de referencias/platabanda-3d.
-   Se crea UNA sola escena, la primera vez que se muestra #artistas; fuera de esa vista se pausa y se oculta.
+   Se crea UNA sola escena, la primera vez que se muestra #casa; fuera de esa vista se pausa y se oculta.
    Plan B: sin WebGL o en celulares de gama baja no se descarga el 3D (fondo fijo, todo legible).
    Para probar: ?3d=0 fuerza el plan B y ?3d=1 fuerza el 3D. */
 const casa=(()=>{
@@ -1102,8 +1483,8 @@ const portada=(()=>{
      <p style="font-size:.92rem;margin:.2em 0 .8em">${esc(l.desc)}</p>
      <div id="pt-din" aria-live="polite">${dinamico(l)}</div>
      <div class="inp" id="pt-inp" style="margin-top:10px${t>0?'':';display:none'}"><input id="pt-bid" type="number" inputmode="numeric" min="${minNext(l)}" step="${incremento(actual(l))}" value="${minNext(l)}" aria-label="Monto de tu puja en USD"><button type="button" class="btn b-rojo" data-pt="pujar">PUJAR</button></div>
-     <p class="note">Prototipo: otros postores de ejemplo pujan solos de vez en cuando. De cada $100: $55 al artista, $35 a ${esc(M.nombre)} y $10 a La Guaira.</p>
-     <a class="btn b-line" href="#lote-${l.n}">Ficha completa →</a></div>`;}
+     <p class="note">Prototipo: otros postores de ejemplo pujan solos de vez en cuando. Sin cargos extra. 10% de cada venta va a donaciones.</p>
+     <div class="row"><a class="btn b-line" href="#lote-${l.n}">Ficha completa →</a><button type="button" class="btn b-line" onclick="setVQ('${l.code}')">Verificar certificado</button></div></div>`;}
   function voltear(s){if(!foco)return;lado=s||(lado==='front'?'back':'front');if(api)api.flip(lado);
     const l=LOTS.find(x=>x.n===foco),im=$('#pt-pvimg');
     if(im){im.src=lado==='back'?reversoURL(l):img(l);im.alt=l.title+', de '+l.artist+(lado==='back'?': reverso con el certificado':': frente de la obra');}
@@ -1180,28 +1561,53 @@ const portada=(()=>{
 /* ================= Router (hash simple) ================= */
 let SIDE='obra',VQ='';
 window.setSide=s=>{SIDE=s;render();}; window.setVQ=q=>{VQ=q;if(location.hash!=='#verificar')location.hash='verificar';else render();}; // los onclick del HTML no ven variables del bloque
-function render(){const h=location.hash.slice(1)||'inicio';const [p,id]=h.split('-');
- document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));
- let v; if(p==='lote')v=vLote(id,SIDE); else if(h==='artistas')v=vCasa(); else if(h==='como-funciona')v=vComo();
- else if(h==='la-guaira')v=vGuaira(); else if(h==='encargos')v=vEncargos(); else if(h==='verificar')v=vVerificar(VQ); else if(h==='artistas-postular')v=vPostular(); else if(h==='panel')v=vPanel(); else v=vInicio();
- $('#app').innerHTML=v; if(h==='artistas-postular'){$('#calcf').addEventListener('input',calc);calc();}
- if(h==='encargos'){const f=$('#encf');f.addEventListener('input',estEnc);estEnc();f.onsubmit=sendEnc;}
+// Hashes viejos → nuevos (enlaces compartidos antes del cambio de menú)
+const REDIR={'como-funciona':'como-comprar','la-guaira':'donaciones','artistas-postular':'vende-tu-obra'};
+// Rutas exactas primero (algunas llevan guion: como-comprar, vende-tu-obra); luego prefijos: lote-, artista-, obra-.
+const RUTAS={inicio:[vInicio,null],lotes:[vInicio,null],subasta:[vSubasta,'Subasta en vivo'],obras:[vObras,'Obras'],artistas:[vArtistas,'Artistas'],casa:[vCasa,'Casa de los artistas'],
+ encargos:[vEncargos,'Encargos'],'como-comprar':[vComoComprar,'Cómo comprar'],donaciones:[vDonaciones,'Donaciones'],verificar:[()=>vVerificar(VQ),'Verificar certificado'],
+ 'vende-tu-obra':[vVende,'Vende tu obra'],panel:[vPanel,'Panel interno']};
+function ruta(h){
+ if(({}).hasOwnProperty.call(RUTAS,h))return{v:RUTAS[h][0](),t:RUTAS[h][1],sec:h==='lotes'?'inicio':h==='casa'?'artistas':h};
+ let m;
+ if((m=h.match(/^lote-(\d+)$/))){const l=LOTS.find(x=>x.n===+m[1]);if(l)return{v:vLote(m[1],SIDE),t:'Lote '+pad(l.n)+' · '+l.title,sec:'subasta'};}
+ if((m=h.match(/^artista-(.+)$/))){const p=PERFILES.find(x=>x.slug===m[1]);if(p)return{v:vArtista(p.slug),t:p.n+' · Artista',sec:'artistas'};return{v:vArtistas(),t:'Artistas',sec:'artistas'};}
+ if((m=h.match(/^obra-(.+)$/))){const o=OBRAS().find(x=>x.id===m[1]);if(o)return{v:vObra(o.id),t:o.title+' · '+o.autor,sec:'obras'};return{v:vObras(),t:'Obras',sec:'obras'};}
+ return{v:vInicio(),t:null,sec:'inicio'};}
+let FIRMA=''; // firma del estado de los lotes: si cambia, se refrescan #subasta y #obras
+const firmaLotes=()=>LOTS.map(l=>[l.estado,l.end>Date.now(),pronto(l),l.bids.length].join()).join('|');
+function render(){let h=location.hash.slice(1)||'inicio';try{h=decodeURIComponent(h);}catch(e){}
+ if(({}).hasOwnProperty.call(REDIR,h)){h=REDIR[h];history.replaceState(null,'','#'+h);}
+ const r=ruta(h);
+ document.querySelectorAll('header nav a,header .util a').forEach(a=>{const on=a.getAttribute('href')==='#'+r.sec;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');});
+ document.title=r.t?r.t+' · '+M.nombre:M.nombre+' · Drop #01 (prototipo)';
+ $('#app').innerHTML=r.v;$('#navDot').hidden=$('#menuDot').hidden=!LOTS.some(l=>l.end>Date.now());
+ if($('#vendef'))initVende();
+ if($('#filtros'))initObras();
+ if($('#art-lista'))initArtistas();
+ if($('#encf')){const f=$('#encf');f.addEventListener('input',estEnc);f.addEventListener('change',e=>{if(e.target.id==='enc-fotos')fotosEnc();});estEnc();f.onsubmit=sendEnc;}
+ FIRMA=firmaLotes();
  // a lo sumo un motor 3D a la vez: primero se pausa el que sale, luego se activa el que entra
  const esCasa=!!$('#app .pb-casa'),esPortada=!!$('#app .pt-stage');
  if(!esCasa)casa.vista(false); if(!esPortada)portada.vista(false,h);
  if(esCasa)casa.vista(true); if(esPortada)portada.vista(true,h);}
 window.render=render;
-window.dudasWA=()=>toast('WHATSAPP: NÚMERO POR CONFIRMAR','Muy pronto podrás escribirnos aquí. Mientras tanto, revisa Cómo funciona.');
+window.dudasWA=()=>toast('WHATSAPP: NÚMERO POR CONFIRMAR','Muy pronto podrás escribirnos aquí. Mientras tanto, revisa Cómo comprar.');
 // La foto de portada se desvanece al bajar; debajo aparece la platabanda 3D (o el fondo del plan B).
 {const f=document.getElementById('pt-foto');const op=()=>{const o=Math.max(0,Math.min(1,1-scrollY/(innerHeight*.45)));
   f.style.opacity=o;document.body.classList.toggle('pt-foto-fuera',o<=0);};
  addEventListener('scroll',op,{passive:true});addEventListener('resize',op);addEventListener('hashchange',()=>requestAnimationFrame(op));op();}
 window.__prueba={portada,casa};
-window.addEventListener('hashchange',()=>{SIDE='obra';render();if(location.hash!=='#lotes')scrollTo(0,0);});
+window.addEventListener('hashchange',()=>{SIDE='obra';menu(false);render();if(location.hash!=='#lotes')scrollTo(0,0);});
 setInterval(()=>{document.querySelectorAll('[data-cd]').forEach(el=>{const l=LOTS.find(x=>x.n===+el.dataset.cd);el.textContent=fmt(l.end-Date.now());});
  const t=left(proxCierre()-Date.now());portada.tic();$('#gclock').textContent=t?(t.d?pad(t.d)+'D ':'')+pad(t.h)+':'+pad(t.m)+':'+pad(t.s):'DROP CERRADO';
- if($('#hd')&&t){$('#hd').textContent=pad(t.d);$('#hh').textContent=pad(t.h);$('#hm').textContent=pad(t.m);$('#hs').textContent=pad(t.s);}},1000);
-render();
+ if($('#hd')&&t){$('#hd').textContent=pad(t.d);$('#hh').textContent=pad(t.h);$('#hm').textContent=pad(t.m);$('#hs').textContent=pad(t.s);}
+ const tr=t||{d:0,h:0,m:0,s:0};document.querySelectorAll('[data-rel]').forEach(e=>{e.textContent=pad(tr[e.dataset.rel]);});
+ // punto rojo de "Subasta en vivo" en el menú: hay algún lote abierto
+ $('#navDot').hidden=$('#menuDot').hidden=!LOTS.some(l=>l.end>Date.now());
+ // en #subasta y #obras: si cerró un lote, cambió una puja o uno entra en "cierra pronto", se refresca lo dinámico
+ if(!portada.activa()){const f=firmaLotes();if(f!==FIRMA){FIRMA=f;if($('#sub-lotes'))refrescarSubasta();if($('#obras-res'))pintarObras();if($('#art-lista'))pintarArtistas();}}},1000);
+pintarCuenta();render();
 }
 </script>
 </body>

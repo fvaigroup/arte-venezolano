@@ -30,9 +30,9 @@ El material de negocio (decisiones, ideas, marca, artistas) está en `brain-rica
 - Registro de postor: nombre y WhatsApp, y paleta anónima POSTOR #XX.
 - Pujas con incremento por tramo ($25 / $50 / $100), cierre escalonado cada 2 min y cierre extendido de 2 min si alguien puja al final.
 - Ficha del lote con reverso de certificado (papel factura y tinta roja) y verificación por código (PLT-01-L01).
-- Cómo funciona, 10% La Guaira (sin montos ni beneficiarios mientras está en definición) y calculadora de precio mínimo para artistas.
+- Cómo comprar, Donaciones (10% de cada venta; programa actual La Guaira, sin montos ni beneficiarios mientras está en definición) y Vende tu obra, con la calculadora de precio mínimo para artistas.
 - Venta a precio fijo de los lotes que cierran sin pujas, y página de encargos.
-- Panel interno: economía del Drop con el reparto 55/35/10, encargos recibidos y estados de custodia del pago.
+- Panel interno: economía del Drop con el reparto 45/45/10 (artista/plataforma/donaciones), encargos recibidos y estados de custodia del pago.
 
 ## Siguiente paso
 Elegir el stack y convertir el MVP en la web real. Propuesta: Next.js + Supabase (pujas en tiempo real, registro, panel) en Vercel, con DNS en Cloudflare. Pendiente de decisión (ver `brain-ricardo\platabanda\ideas-y-pendientes.md`, P6).

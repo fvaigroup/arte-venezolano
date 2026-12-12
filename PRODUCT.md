@@ -19,7 +19,7 @@ Nombre: Platabanda (decidido 2026-12-09). Existe una galería con ese nombre en 
 - Registro de postor con nombre y WhatsApp; hacia afuera solo se ve POSTOR #XX.
 - Incremento mínimo: $25 si la puja actual es menor de $500, $50 entre $500 y $999, y $100 desde $1.000.
 - Cierre escalonado: un lote cada 2 minutos. Cierre extendido: una puja en los últimos 2 min deja el lote con 2 min más.
-- Reparto aprobado (2026-12-09): de cada $100 del precio (martillo, precio fijo o encargo), $55 al artista, $35 a Platabanda y $10 al programa La Guaira. **Sin prima ni cargos extra al comprador.**
+- Reparto aprobado (2026-12-11), 45/45/10: de cada venta (martillo, precio fijo o encargo), 45% al artista, 45% a la plataforma y 10% a donaciones (programa actual: La Guaira). **Sin prima ni cargos extra al comprador.**
 - Pago en 48 h a Platabanda, que custodia el dinero hasta que el comprador confirma la entrega. Si el ganador no paga, el lote pasa al segundo postor.
 - Estados de un lote: En subasta → Adjudicado · esperando pago → Pago verificado (en custodia) → Entregado → Pagado al artista (o No pagó · pasa al 2.º postor). Sin pujas al cierre → A la venta (precio fijo) → Vendido a precio fijo.
 - Métodos de pago: Pago Móvil, transferencia nacional, Zelle, USDT y transferencia internacional. Se verifican a mano al inicio.
