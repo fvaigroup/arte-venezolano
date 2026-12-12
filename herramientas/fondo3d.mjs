@@ -40,18 +40,20 @@ const chrome = spawn(nav, ['--headless=new', ...angulo, '--hide-scrollbars',
 // listo: expresión que es verdadera cuando la escena terminó de cargar; preparar: deja la escena quieta para la foto
 const CASA = { hash: '#artistas', canvas: 'pb-canvas', listo: "document.body&&document.body.classList.contains('con3d')", preparar: 'new Promise(r=>setTimeout(r,2500))' };
 const PORTADA = {
-  hash: '#inicio', canvas: 'pt-canvas',
+  hash: '#inicio', canvas: 'pt-canvas', calidad: 70, // calidad 70: la foto de escritorio queda por debajo de 200 KB
   listo: "document.body&&document.body.classList.contains('pt-con3d')&&window.__prueba&&!!__prueba.portada._prueba.api()",
   // toma amplia (p = 0), a resolución completa aunque el regulador de calidad la haya bajado, y unos segundos de simulación
-  preparar: `(async()=>{scrollTo(0,0);await new Promise(r=>setTimeout(r,800));const a=__prueba.portada._prueba.api();a.pause();a.setProgress(0);
+  preparar: `(async()=>{scrollTo(0,0);await new Promise(r=>setTimeout(r,800));const a=__prueba.portada._prueba.api();a.pause();a.setProgress(0);a.setVivo&&(a.setVivo('gato',false),a.setVivo('moto',false),a.setVivo('respira',false));a.setMood('tarde',true);a.setFecha&&a.setFecha(false);a.setUrgentes&&a.setUrgentes([]);
     a.resize();const R=a._interno.renderer;R.setPixelRatio(1);R.setSize(innerWidth,innerHeight,false);a._step(3);await new Promise(r=>setTimeout(r,1500));})()`,
 };
+// En las fotos no salen el gato ni la moto (aparecen a ratos; la foto debe salir igual cada vez), la luz es siempre de tarde
+// (no la de la hora de Caracas), la cámara no respira y el calendario de la pared va sin fecha (la foto no se queda en un día).
 // Cada piso del rancho: la página baja sola hasta ese piso (mismo encuadre que el 3D: en escritorio el cuarto va corrido a la
 // derecha para dejar sitio a la tarjeta), y la escena se deja quieta en el cuarto. Calidad 68 (cada foto queda por debajo de 200 KB).
 const PISO = k => ({
   hash: '#inicio', canvas: 'pt-canvas', calidad: 68,
   listo: PORTADA.listo,
-  preparar: `(async()=>{const P=__prueba.portada._prueba,a=P.api();await a.pisosListos;P.irNivel(${k},true);await new Promise(r=>setTimeout(r,900));
+  preparar: `(async()=>{const P=__prueba.portada._prueba,a=P.api();await a.pisosListos;a.setVivo&&(a.setVivo('gato',false),a.setVivo('moto',false),a.setVivo('respira',false));a.setMood('tarde',true);a.setFecha&&a.setFecha(false);a.setUrgentes&&a.setUrgentes([]);P.irNivel(${k},true);await new Promise(r=>setTimeout(r,900));
     __prueba.portada.actualizar();a.pause();a.resize();const R=a._interno.renderer;R.setPixelRatio(1);R.setSize(innerWidth,innerHeight,false);a._step(6);await new Promise(r=>setTimeout(r,1500));})()`,
 });
 const RANCHO = ['p3', 'p2', 'p1', 'pb'].flatMap((n, i) => [

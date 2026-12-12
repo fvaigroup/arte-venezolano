@@ -275,6 +275,8 @@ body.v-portada footer{background:var(--asf);margin-top:0}
 .pt-ctrl{position:absolute;right:max(2vw,12px);bottom:14px;display:flex;gap:8px;pointer-events:auto;z-index:2}
 .pt-ctrl button{min-height:44px;min-width:44px;padding:8px 12px;background:rgba(11,11,11,.86);color:var(--pap);border:1px solid var(--line);border-radius:8px;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.08em}
 .pt-ctrl button[aria-pressed="true"]{border-color:var(--gav);color:var(--gav)}
+/* LUZ · AUTO (TARDE): en celular el estado va en una segunda línea para no chocar con el botón de WhatsApp */
+@media (max-width:480px){.pt-ctrl [data-pt="luz"] .det{display:block;font-size:9px;margin-top:3px;opacity:.85}}
 body:not(.pt-con3d) .pt-ctrl [data-pt="luz"]{display:none}
 body.pt-foco .pt-ctrl,body.pt-foco .pt-hint{visibility:hidden}
 /* Plan B: sin 3D, fondo fijo y tickets en rejilla */
@@ -728,6 +730,22 @@ const LOTS=[
  {n:6,artist:'K. MENDOZA',role:'Invitada · Maracay (ejemplo)',title:'Trópico en gavera',y:2025,specs:'85 × 85 cm · Óleo sobre lino',desc:'Vegetación aragüeña frente a objetos plásticos cotidianos de la calle venezolana.',style:'invitado_tropico',gc:'#B91C1C',base:400,bids:[]},
 ];
 LOTS.forEach((l,i)=>{l.end=T0+i*R.escalonadoMin*60e3;l.bids=l.bids.map(([p,v],j)=>({p,v,t:Date.now()-(j*17+4)*60e3}));l.estado='En subasta';l.code='PLT-01-L0'+l.n;l.ext=false;});
+// Próximo Drop: fecha en hora de Caracas, 'AAAA-MM-DD' (p. ej. '2027-03-06'), o null = "por anunciar".
+// Solo se llena cuando la fecha esté confirmada. Con fecha, el afiche de la planta baja cuenta los días y ese día la santamaría sube sola.
+const PROXIMO_DROP=null;
+let dropFecha=PROXIMO_DROP; // las pruebas la fuerzan con __prueba.portada._prueba.drop('AAAA-MM-DD') (solo en memoria)
+// Fecha y hora de Caracas (America/Caracas, UTC−4)
+const fmtCcs=(()=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:'America/Caracas',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'});}catch(e){return null;}})();
+function hoyCcs(){const d=new Date();if(fmtCcs){const p={};for(const q of fmtCcs.formatToParts(d))p[q.type]=+q.value;return{y:p.year,m:p.month,d:p.day,h:p.hour%24,min:p.minute};}
+  const u=new Date(d.getTime()-4*3600e3);return{y:u.getUTCFullYear(),m:u.getUTCMonth()+1,d:u.getUTCDate(),h:u.getUTCHours(),min:u.getUTCMinutes()};}
+// luz de la escena según la hora de Caracas: mañana 5:30–11:59, tarde 12:00–18:29, noche el resto
+function moodCaracas(){const h=hoyCcs(),x=h.h+h.min/60;return x<5.5||x>=18.5?'noche':x<12?'manana':'tarde';}
+const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function dropInfo(){const m=dropFecha&&/^(\d{4})-(\d{2})-(\d{2})/.exec(dropFecha);if(!m)return{fecha:null,dias:null};const h=hoyCcs();
+  return{fecha:[+m[1],+m[2],+m[3]],dias:Math.round((Date.UTC(+m[1],m[2]-1,+m[3])-Date.UTC(h.y,h.m-1,h.d))/864e5)};}
+const hayDrop=()=>{const i=dropInfo();return i.dias!=null&&i.dias>=0;};
+const dropLinea=()=>{const i=dropInfo();return !hayDrop()?'FECHA POR ANUNCIAR':i.dias===0?'¡HOY ES EL DROP!':i.dias===1?'FALTA 1 DÍA':'FALTAN '+i.dias+' DÍAS';};
+const dropFechaTxt=()=>{if(!hayDrop())return 'por anunciar';const i=dropInfo(),[y,mo,d]=i.fecha;return d+' de '+MESES_ES[mo-1]+' de '+y+(i.dias===0?' (es hoy)':' (falta'+(i.dias===1?' 1 día)':'n '+i.dias+' días)'));};
 // Caché de pinturas por estilo, firma y tamaño (el 3D pide frentes de 1536 px)
 const PC={},pint=(st,f,S=640)=>PC[st+'|'+f+'|'+S]||(PC[st+'|'+f+'|'+S]=paint(st,f,S));
 const firmaLote=l=>l.artist[0]+l.artist.slice(1).toLowerCase()+' 25';
@@ -923,7 +941,7 @@ function vInicio(){const t=left(proxCierre()-Date.now())||{d:0,h:0,m:0,s:0};
   <section class="pt-sub" id="en-subasta" aria-labelledby="pt-sub-h"><div class="pt-sub-head"><h2 id="pt-sub-h" class="disp">En subasta ahora</h2><p>Toca una gavera o su ticket para ver la obra de cerca, voltearla y pujar. Pujas simuladas de ejemplo.</p></div>
    <ul class="pt-tks" id="pt-tks">${LOTS.map(l=>`<li class="pt-li" data-n="${l.n}" style="--gc:${l.gc}"><button type="button" class="pt-tk" data-abrir="${l.n}" aria-label="${esc(ptLabel(l))}">${ptTicket(l)}</button></li>`).join('')}</ul>
   </section>
-  <div class="pt-ctrl"><button type="button" data-pt="luz" aria-pressed="false">LUZ · TARDE</button><button type="button" data-pt="sonido" aria-pressed="false">SONIDO · NO</button></div>
+  <div class="pt-ctrl"><button type="button" data-pt="luz">LUZ · AUTO</button><button type="button" data-pt="sonido" aria-pressed="false">SONIDO · NO</button></div>
   </div></div>
   <div class="pt-rancho" id="pt-rancho">
   <section class="pt-piso" id="sec-vivo" data-nivel="0" aria-labelledby="h-vivo"><div class="pt-pcard"><p class="pt-nivel">PLATABANDA · EN VIVO</p>
@@ -941,7 +959,7 @@ function vInicio(){const t=left(proxCierre()-Date.now())||{d:0,h:0,m:0,s:0};
    <div class="steps s4">${PASOS.map((s,i)=>`<div class="step"><b>${pad(i+1)}</b><h4>${s[0]}</h4><p>${s[1]}</p></div>`).join('')}</div><p style="margin-top:16px"><a class="btn b-line" href="#como-comprar">Ver cómo comprar</a></p></div></section>
   <section class="pt-piso" id="sec-proximo" data-nivel="4" aria-labelledby="h-prox"><div class="pt-pbg" aria-hidden="true"></div><div class="pt-pasa" aria-hidden="true"></div><div class="pt-pcard"><p class="pt-nivel">PLANTA BAJA</p>
    <h2 class="sec" id="h-prox">PRÓXIMO DROP</h2>
-   <p class="sub">Fecha: <b style="color:var(--pap)">por anunciar</b>. Deja tus datos y te avisamos por WhatsApp cuando tenga fecha.</p><p class="note"><span class="tag t-rojo">PROTOTIPO</span> No escribas datos reales; no se guarda nada.</p>
+   <p class="sub">Fecha: <b id="pt-dropf" style="color:var(--pap)">${dropFechaTxt()}</b>. Deja tus datos y te avisamos por WhatsApp <span id="pt-dropav">${hayDrop()?'antes de que abra':'cuando tenga fecha'}</span>.</p><p class="note"><span class="tag t-rojo">PROTOTIPO</span> No escribas datos reales; no se guarda nada.</p>
    <form id="pt-espera" onsubmit="return ptEspera(event)"><label class="f">Nombre<input name="n" required autocomplete="name"></label><label class="f">WhatsApp<input name="w" required inputmode="tel" placeholder="+58 4xx xxx xxxx" autocomplete="tel"></label>
     <label class="f">Ciudad<input name="c" required autocomplete="address-level2"></label><button class="btn b-rojo">Avísame por WhatsApp</button></form></div></section>
   </div>
@@ -1142,7 +1160,7 @@ const sonido=(()=>{let ctx=null,g,lp,on=false;
     g=ctx.createGain();g.gain.value=0;wg.connect(g);hg.connect(g);g.connect(ctx.destination);src.start();lfo.start();hum.start();return true;}
   function poner(v){if(v===on)return on;if(v&&!ctx&&!crear())return false;on=v;if(!ctx)return on;
     if(on)ctx.resume();g.gain.setTargetAtTime(on?.35:0,ctx.currentTime,.35);if(!on)setTimeout(()=>{if(!on&&ctx)ctx.suspend();},900);return on;}
-  return{poner,on:()=>on,progreso(p){if(on&&lp)lp.frequency.setTargetAtTime(380+p*900,ctx.currentTime,.3);},tab(h){if(ctx&&on)h?ctx.suspend():ctx.resume();}};
+  return{poner,on:()=>on,salida:()=>ctx&&on&&ctx.state==='running'?{ctx,dest:g}:null,progreso(p){if(on&&lp)lp.frequency.setTargetAtTime(380+p*900,ctx.currentTime,.3);},tab(h){if(ctx&&on)h?ctx.suspend():ctx.resume();}};
 })();
 
 function vLote(n,side){const l=LOTS.find(x=>x.n===+n);if(!l)return vInicio();const t=l.end-Date.now();const sp=guairaSplit(minNext(l));const inc=incremento(actual(l));
@@ -1472,7 +1490,11 @@ const portada=(()=>{
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,mqMovil=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');
   const HG=Object.getOwnPropertyDescriptor(Document.prototype,'hidden'),oculto=()=>HG&&HG.get?HG.get.call(document):false;
   let nivel=-1,arriba=null,fuera=null,dAct=0,firmaFijo='';
-  let api=null,estado='nuevo',activa=false,visible=false,corriendo=null,raf=0,foco=0,lado='front',p=0,mood='tarde',simT=0,abiertos=-1,volverA=null;
+  // LUZ: AUTO (por defecto, sigue la hora de Caracas) → mañana → tarde → noche; la elección se recuerda en este equipo
+  const LUCES=['auto','manana','tarde','noche'],NLUZ={auto:'automática',manana:'mañana',tarde:'tarde',noche:'noche'};
+  let luz=(()=>{try{const v=localStorage.getItem('pt-luz');return LUCES.includes(v)?v:'auto';}catch(e){return 'auto';}})();
+  const moodDe=()=>luz==='auto'?moodCaracas():luz;
+  let api=null,estado='nuevo',activa=false,visible=false,corriendo=null,raf=0,foco=0,lado='front',p=0,mood=moodDe(),simT=0,abiertos=-1,volverA=null,urgFirma=null,dropFirma=null;
   const el={};
   const mios=()=>LOTS.filter(l=>ME&&l.bids[0]&&l.bids[0].p===ME.p).map(l=>l.n);
   function medidas(){const h=$('header').offsetHeight,c=$('.cinta').offsetHeight,s=document.documentElement.style;s.setProperty('--hdr',h+'px');s.setProperty('--top0',(h+c)+'px');}
@@ -1541,11 +1563,11 @@ const portada=(()=>{
       await Promise.race([Promise.all(['400 40px Anton','700 20px "JetBrains Mono"'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]);
       const lots=await Promise.all(LOTS.map(async l=>{const im=new Image();im.src=pint(l.style,firmaLote(l),1536);await im.decode();return{n:l.n,front:im,back:reversoObra(l),color:l.gc};}));
       const {createPortada}=await import('./3d/portada3d.js');
-      api=await createPortada(canvas,{lots,onSelect:n=>abrir(n),onArtClick:()=>voltear(),onBackground:()=>cerrar(),
+      api=await createPortada(canvas,{lots,audio:()=>sonido.salida(),onSelect:n=>abrir(n),onArtClick:()=>voltear(),onBackground:()=>cerrar(),
         pisos:arte(),onPisoSelect:(piso,id)=>{if(activa&&!foco&&typeof id==='string'&&id)location.hash=id;}});
       firmaFijo=fijoItems().map(o=>o.h).join();encuadre();
       estado='listo';body.classList.add('pt-con3d');requestAnimationFrame(()=>canvas.classList.add('listo'));
-      api.setMood(mood);api.setLeading(mios());corriendo=null;
+      mood=moodDe();api.setMood(mood,true);api.setLeading(mios());urgFirma=null;subasta();aplicarDrop();corriendo=null;
       if(activa){api.resize();frame();}
       sync();
     }catch(err){console.warn('Portada 3D no disponible; se muestra el plan B.',err);planB();}
@@ -1555,7 +1577,7 @@ const portada=(()=>{
   function arte(){
     const p3=PERFILES.map((a,i)=>{const l=LOTS.find(x=>x.artist===a.n),o=l?null:OBRAS().find(x=>x.autor===a.n);
       return (l||o)&&{img:l?img(l):imgObra(o),h:[.72,.64,.6,.56][i%4],id:'artista-'+a.slug};}).filter(Boolean);
-    return {p3,p2:fijoArte(),pb:[{img:afiche(),h:.64}]};} // el afiche es decorado: sin id, tocarlo no navega
+    dropFirma=dropLinea();return {p3,p2:fijoArte(),pb:[{img:afiche(),h:.64}]};} // el afiche es decorado: sin id, tocarlo no navega
   const fijoArte=()=>fijoItems().map((o,i)=>({img:o.src,h:[.56,.48,.62,.5,.58,.46][i%6],id:o.h.slice(1)}));
   // afiche pegado en la pared de la planta baja (decorado: la información real está en el HTML)
   function afiche(){const c=document.createElement('canvas');c.width=600;c.height=848;const x=c.getContext('2d');
@@ -1564,7 +1586,7 @@ const portada=(()=>{
     x.fillStyle='#D62828';x.fillRect(0,0,600,250);x.fillStyle='#0B0B0B';x.fillRect(0,250,600,14);
     x.textAlign='center';x.fillStyle='#EAE5DC';x.font='400 120px Anton,Impact,sans-serif';x.fillText('PRÓXIMO',300,150);x.font='400 74px Anton,Impact,sans-serif';x.fillText('DROP',300,228);
     x.fillStyle='#0B0B0B';x.font='400 150px Anton,Impact,sans-serif';x.fillText('#02',300,450);
-    x.font='700 32px "JetBrains Mono",monospace';x.fillText('FECHA POR ANUNCIAR',300,530);
+    x.font='700 32px "JetBrains Mono",monospace';x.fillText(dropLinea(),300,530); // FECHA POR ANUNCIAR o FALTAN N DÍAS (PROXIMO_DROP)
     x.fillStyle='#9E3B2B';x.font='700 26px "JetBrains Mono",monospace';x.fillText('ARTE VENEZOLANO · SUBASTA',300,600);
     x.fillStyle='#0B0B0B';x.fillRect(60,690,480,4);x.font='400 64px Anton,Impact,sans-serif';x.fillText(M_UP,300,790);
     return c;}
@@ -1637,7 +1659,15 @@ const portada=(()=>{
     if(estado!=='no3d')frame();}
   function zamuros(n){if(!api)return;api.setLeading(mios());if(n)api.bidOn(n);}
   // cada segundo: si cerró un lote, se refresca la portada
-  function tic(){if(!activa)return;const ab=LOTS.filter(l=>l.end>Date.now()).length;if(ab!==abiertos){abiertos=ab;actualizar();}}
+  function tic(){if(!activa)return;const ab=LOTS.filter(l=>l.end>Date.now()).length;if(ab!==abiertos){abiertos=ab;actualizar();}
+    subasta();aplicarDrop();if(luz==='auto'){const m=moodCaracas();if(m!==mood){mood=m;if(api)api.setMood(mood);pintarCtrl();}}}
+  // lotes a los que les quedan ≤ 2 min (cierre escalonado o extendido): la escena 3D los tiñe de rojo hasta que cierran
+  function subasta(){const ahora=Date.now(),u=LOTS.filter(l=>l.end>ahora&&l.end-ahora<=R.antiSnipingMin*60e3).map(l=>l.n).join();
+    if(u!==urgFirma){urgFirma=u;if(api)api.setUrgentes(u?u.split(',').map(Number):[]);}}
+  // próximo Drop: el afiche cuenta los días (se redibuja solo si cambia el texto) y el día del Drop la santamaría sube
+  function aplicarDrop(){const t=dropLinea(),d=dropInfo();
+    if(t!==dropFirma){dropFirma=t;if(api)api.setPisoContenido('pb',[{img:afiche(),h:.64}]);const e=$('#pt-dropf'),a=$('#pt-dropav');if(e)e.textContent=dropFechaTxt();if(a)a.textContent=hayDrop()?'antes de que abra':'cuando tenga fecha';}
+    if(api)api.setSantamaria(d.dias===0?1:0);}
   /* --- otros postores simulados (prototipo): una puja válida cada 35 a 70 s mientras se ve la portada --- */
   function simular(){clearTimeout(simT);simT=0;if(!activa)return;
     simT=setTimeout(()=>{simT=0;if(!activa)return;
@@ -1654,12 +1684,14 @@ const portada=(()=>{
     trasPuja(l.n);return true;}
   /* --- controles de la escena --- */
   function pintarCtrl(){const lz=$('#app [data-pt="luz"]'),sn=$('#app [data-pt="sonido"]');
-    if(lz){lz.textContent='LUZ · '+mood.toUpperCase();lz.setAttribute('aria-pressed',String(mood==='noche'));lz.setAttribute('aria-label','Luz de '+mood+'. Cambiar a '+(mood==='tarde'?'noche':'tarde'));}
+    if(lz){const sig=LUCES[(LUCES.indexOf(luz)+1)%LUCES.length],m=NLUZ[mood].toUpperCase();
+      lz.innerHTML=luz==='auto'?'LUZ · AUTO<span class="det"> ('+m+')</span>':'LUZ · '+m;
+      lz.setAttribute('aria-label',(luz==='auto'?'Luz de la escena: automática según la hora de Caracas, ahora '+NLUZ[mood]:'Luz de la escena: '+NLUZ[mood]+', fija')+'. Pulsa para cambiar a '+NLUZ[sig]+'.');}
     if(sn){sn.textContent='SONIDO · '+(sonido.on()?'SÍ':'NO');sn.setAttribute('aria-pressed',String(sonido.on()));}}
   $('#app').addEventListener('click',e=>{if(!activa)return;const b=e.target.closest('[data-abrir],[data-pt],[data-nivel-ir]');if(!b)return;
     if(b.dataset.abrir)return abrir(+b.dataset.abrir);if(b.dataset.nivelIr)return irNivel(+b.dataset.nivelIr);const k=b.dataset.pt;
     if(k==='subasta')irSubasta();
-    else if(k==='luz'){mood=mood==='tarde'?'noche':'tarde';if(api)api.setMood(mood);pintarCtrl();}
+    else if(k==='luz'){luz=LUCES[(LUCES.indexOf(luz)+1)%LUCES.length];try{localStorage.setItem('pt-luz',luz);}catch(e){}mood=moodDe();if(api)api.setMood(mood);pintarCtrl();}
     else if(k==='sonido'){sonido.poner(!sonido.on());pintarCtrl();}});
   // con teclado, al llegar a un ticket la cámara baja a las gaveras
   $('#app').addEventListener('focusin',e=>{if(activa&&!foco&&estado!=='no3d'&&e.target.closest('.pt-tk')&&(p<.95||dAct>.02))irSubasta(true);});
@@ -1675,7 +1707,9 @@ const portada=(()=>{
     requestAnimationFrame(()=>{if(!activa)return;medidas();if(h==='lotes')irSubasta(true);frame();if(api){api.resize();api.setLeading(mios());encuadre();}sync();});}
   return{vista,actualizar,zamuros,tic,cerrar:()=>cerrar(),activa:()=>activa,
     // solo para pruebas automáticas (herramientas/ y scripts de prueba)
-    _prueba:{api:()=>api,estado:()=>estado,foco:()=>foco,lado:()=>lado,p:()=>p,d:()=>dAct,nivel:()=>nivel,irNivel,corriendo:()=>corriendo,mood:()=>mood,pujaSimulada}};
+    _prueba:{api:()=>api,estado:()=>estado,foco:()=>foco,lado:()=>lado,p:()=>p,d:()=>dAct,nivel:()=>nivel,irNivel,corriendo:()=>corriendo,mood:()=>mood,luz:()=>luz,pujaSimulada,
+      // fuerza la fecha del próximo Drop solo en memoria ('AAAA-MM-DD' o null), para probar el afiche y la santamaría
+      drop(f){dropFecha=f||null;aplicarDrop();return dropLinea();}}};
 })();
 
 /* ================= Router (hash simple) ================= */
